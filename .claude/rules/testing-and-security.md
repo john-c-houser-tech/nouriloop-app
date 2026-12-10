@@ -75,7 +75,11 @@ same PR as any change to the behavior it describes.
   `workflow_dispatch`) runs **`composer audit --locked`** against `main` — deliberately
   **not** a PR gate, so a brand-new advisory in an unrelated package can't block a feature
   PR; on failure GitHub emails the workflow's last committer, and the fix is usually just
-  merging Dependabot's PR. (Server-side OS/PHP patching is apt's territory — verifying
+  merging Dependabot's PR. That email looks like any other "Run failed" notice (the
+  2026-12-01 and 2026-12-07 ones were cleared away unread), so since 2026-12-09 a failing
+  run on `main` also **opens an issue labelled `security-audit`** (or comments on the open
+  one) and the next passing run closes it: `.github/scripts/audit-issue.sh`, run by a
+  separate `tracking issue` job that alone holds `issues: write`. (Server-side OS/PHP patching is apt's territory — verifying
   `unattended-upgrades` on the VPS is a roadmap item, not repo process.)
   - **Version-update PRs target `dev` (2026-09-18):** both ecosystems carry
     `target-branch: dev`, so the weekly batch goes through the dev → main flow instead of

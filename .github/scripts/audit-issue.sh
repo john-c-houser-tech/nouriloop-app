@@ -9,21 +9,28 @@
 #   audit-issue.sh close   audit passed: close the open issue, if there is one
 #
 # Needs GH_TOKEN with `issues: write`, and the GITHUB_* variables Actions sets.
+# `open` reads the audit's summary from AUDIT_SUMMARY; it does not run composer,
+# so the job that holds the issue token runs no third-party code.
 
 set -euo pipefail
 
 LABEL=security-audit
+# Written into the body of every issue this script opens. The label alone is
+# not proof: someone could put it on an unrelated issue by hand.
+MARKER='<!-- security-audit-tracker -->'
 RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 export GH_REPO="$GITHUB_REPOSITORY"
 
-# Open issues carrying the label, oldest first, one number per line.
+# Open issues this script created, oldest first, one number per line.
 open_issues() {
-    gh issue list --label "$LABEL" --state open --json number --jq 'sort_by(.number) | .[].number'
+    MARKER="$MARKER" gh issue list --label "$LABEL" --state open --limit 1000 \
+        --json number,body \
+        --jq 'map(select(.body | contains(env.MARKER))) | sort_by(.number) | .[].number'
 }
 
 case "${1:-}" in
     open)
-        summary=$(composer audit --locked --no-interaction --format=summary 2>&1 || true)
+        summary=${AUDIT_SUMMARY:-}
         headline=$(printf '%s\n' "$summary" | grep -m1 '^Found' || true)
         headline=${headline#Found }
         headline=${headline%.}
@@ -34,7 +41,7 @@ case "${1:-}" in
             echo "The weekly Security audit failed on \`$GITHUB_REF_NAME\` ($(date -u +%Y-%m-%d))."
             echo
             echo '```'
-            printf '%s\n' "$summary"
+            printf '%s\n' "${summary:-(no summary was captured)}"
             echo '```'
             echo
             echo "Full list of advisories: $RUN_URL"
@@ -42,6 +49,8 @@ case "${1:-}" in
             echo 'Usual fix: `composer update` on a branch from `dev`, check that'
             echo '`composer audit --locked` is clean, then release. This issue closes'
             echo 'itself the next time the audit passes.'
+            echo
+            echo "$MARKER"
         } > "$body"
 
         gh label create "$LABEL" --color B60205 --force \

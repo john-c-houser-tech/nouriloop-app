@@ -9,8 +9,6 @@
 # with them, so a failure also opens an issue labelled `security-audit` (or
 # comments on the open one), and the next passing run closes it. See
 # .github/scripts/audit-issue.sh.
-# Only runs on the default branch touch the issue, so a manual run on
-# another branch can't close it while main is still failing.
 name: Security audit
 
 on:
@@ -20,7 +18,6 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 # One run at a time, so two runs can't both open an issue.
 concurrency: security-audit
@@ -29,6 +26,8 @@ jobs:
   composer-audit:
     name: composer audit
     runs-on: ubuntu-latest
+    outputs:
+      summary: ${{ steps.summary.outputs.summary }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,16 +44,47 @@ jobs:
         id: audit
         run: composer audit --locked --no-interaction
 
+      # Only when the audit itself failed, not checkout or the PHP setup. The
+      # summary is handed to the tracking-issue job, which runs no composer.
+      - name: Summarise for the tracking issue
+        id: summary
+        if: failure() && steps.audit.conclusion == 'failure'
+        run: |
+          delimiter="summary_$(openssl rand -hex 8)"
+          {
+            echo "summary<<$delimiter"
+            composer audit --locked --no-interaction --format=summary 2>&1 || true
+            echo "$delimiter"
+          } >> "$GITHUB_OUTPUT"
+
+  # The issue token lives in its own job: nothing here but GitHub's checkout
+  # and the script, so the third-party PHP setup action never holds it. Only
+  # runs on the default branch touch the issue, so a manual run on another
+  # branch can't close it while main is still failing.
+  tracking-issue:
+    name: tracking issue
+    needs: composer-audit
+    if: always() && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
       - name: Open or update the tracking issue
-        if: failure() && steps.audit.conclusion == 'failure' && github.ref_name == github.event.repository.default_branch
+        if: needs.composer-audit.outputs.summary != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          AUDIT_SUMMARY: ${{ needs.composer-audit.outputs.summary }}
         run: .github/scripts/audit-issue.sh open
 
       - name: Close the tracking issue
         # A hiccup closing the issue must not turn a passing audit red.
         continue-on-error: true
-        if: success() && github.ref_name == github.event.repository.default_branch
+        if: needs.composer-audit.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/audit-issue.sh close
