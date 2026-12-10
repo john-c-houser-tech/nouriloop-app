@@ -16,8 +16,9 @@ LABEL=security-audit
 RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 export GH_REPO="$GITHUB_REPOSITORY"
 
-open_issue() {
-    gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty'
+# Open issues carrying the label, oldest first, one number per line.
+open_issues() {
+    gh issue list --label "$LABEL" --state open --json number --jq 'sort_by(.number) | .[].number'
 }
 
 case "${1:-}" in
@@ -46,7 +47,7 @@ case "${1:-}" in
         gh label create "$LABEL" --color B60205 --force \
             --description 'Weekly composer audit is failing'
 
-        number=$(open_issue)
+        number=$(open_issues | head -n 1)
         if [ -n "$number" ]; then
             gh issue comment "$number" --body-file "$body"
         else
@@ -57,10 +58,9 @@ case "${1:-}" in
         fi
         ;;
     close)
-        number=$(open_issue)
-        if [ -n "$number" ]; then
+        for number in $(open_issues); do
             gh issue close "$number" --comment "The Security audit passes again: $RUN_URL"
-        fi
+        done
         ;;
     *)
         echo "usage: $0 open|close" >&2
