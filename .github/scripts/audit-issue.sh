@@ -25,7 +25,7 @@ export GH_REPO="$GITHUB_REPOSITORY"
 open_issues() {
     MARKER="$MARKER" gh issue list --label "$LABEL" --state open --limit 1000 \
         --json number,body \
-        --jq 'map(select(.body | contains(env.MARKER))) | sort_by(.number) | .[].number'
+        --jq 'map(select((.body // "") | contains(env.MARKER))) | sort_by(.number) | .[].number'
 }
 
 case "${1:-}" in
