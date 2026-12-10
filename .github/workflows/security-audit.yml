@@ -4,6 +4,11 @@
 # Scheduled rather than a PR gate so a brand-new advisory in an unrelated
 # package can't block a feature PR. On failure GitHub emails the workflow's
 # last committer — the fix is usually just merging Dependabot's PR.
+#
+# That email looks like any other "Run failed" notice and is easy to clear away
+# with them, so a failure also opens an issue labelled `security-audit` (or
+# comments on the open one), and the next passing run closes it. See
+# .github/scripts/audit-issue.sh.
 name: Security audit
 
 on:
@@ -13,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 jobs:
   composer-audit:
@@ -29,4 +35,17 @@ jobs:
           tools: composer:v2
 
       - name: Audit locked dependencies
+        id: audit
         run: composer audit --locked --no-interaction
+
+      - name: Open or update the tracking issue
+        if: failure() && steps.audit.conclusion == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/audit-issue.sh open
+
+      - name: Close the tracking issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/audit-issue.sh close
