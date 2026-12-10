@@ -10,6 +10,17 @@ listed.
 
 ## Unreleased
 
+## 3.3.6 - 2026-12-09
+
+### Security
+- Symfony and Twig updated to their latest patch releases (Symfony 7.4.24 and 7.4.25, Twig
+  3.31.1) for the 28 advisories the two projects published between 2026-11-23 and
+  2026-11-25, which failed the weekly composer audit. Two groups touch parts NouriLoop
+  uses: the guard that keeps a custom AI provider address off our own network, which could
+  pass the wrapped client's default credentials to another host on a redirect, and mail sent
+  over SMTP, where someone in the path could get around the TLS requirement. Most of the
+  rest, including all the Twig sandbox fixes, cover features NouriLoop doesn't use.
+
 ## 3.3.5 - 2026-11-09
 
 ### Security
