@@ -10,6 +10,8 @@ listed.
 
 ## Unreleased
 
+## 3.3.7 - 2026-12-19
+
 ### Security
 - Symfony updated to its latest 7.4 patch releases (7.4.26 and 7.4.27) and Symfony UX Turbo
   to 3.9.1 for the 54 advisories the two projects published between 2026-12-10 and
