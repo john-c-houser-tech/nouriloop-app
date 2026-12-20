@@ -10,6 +10,17 @@ listed.
 
 ## Unreleased
 
+## 3.3.7 - 2026-12-19
+
+### Security
+- Symfony updated to its latest 7.4 patch releases (7.4.26 and 7.4.27) and Symfony UX Turbo
+  to 3.9.1 for the 54 advisories the two projects published between 2026-12-10 and
+  2026-12-16. Two groups touch parts NouriLoop uses: the guard that keeps a custom AI
+  provider address off our own network, which percent-encoded host names and redirects
+  could get past, and sign-in links and remember-me cookies, which could each be accepted
+  with the other's signature. The rest, including the Turbo fix, cover features NouriLoop
+  doesn't use, such as HTTP caching, Redis, Mercure and the serializer.
+
 ## 3.3.6 - 2026-12-09
 
 ### Security
