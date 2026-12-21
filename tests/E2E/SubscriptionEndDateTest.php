@@ -16,7 +16,8 @@ use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
  * 2026-10-13: after canceling in the portal the page still read "Loop+" with nothing
  * to say the cancellation took). The cancellation arrives as a Stripe-signed
  * customer.subscription.updated carrying cancel_at; a late update or deletion for a
- * subscription the user has since replaced leaves the current one alone.
+ * subscription the user has since replaced leaves the current one alone. A failed
+ * invoice payment marks the subscriber past due, unless it's for a replaced subscription.
  */
 final class SubscriptionEndDateTest extends WebTestCase
 {
@@ -96,6 +97,34 @@ final class SubscriptionEndDateTest extends WebTestCase
         self::assertSame('active', $user->getSubscriptionStatus());
     }
 
+    /**
+     * A failed renewal marks the subscriber past due. The invoice is in the current API
+     * shape, with its subscription under parent.subscription_details and no top-level
+     * `subscription` field (stripe-php 24, 2026-12-21). This test passes even if that id
+     * isn't read, since a missing id still marks past due; the replaced-subscription test
+     * below is the one that proves the id is read from `parent`.
+     */
+    public function testAFailedInvoicePaymentMarksTheSubscriberPastDue(): void
+    {
+        [$client, , $user] = $this->subscriber();
+
+        $this->webhook($client, 'invoice.payment_failed', $this->invoice(self::SUBSCRIPTION));
+
+        $fresh = $this->freshEm()->getRepository(User::class)->find($user->getId());
+        self::assertSame('past_due', $fresh->getSubscriptionStatus());
+        self::assertSame(self::SUBSCRIPTION, $fresh->getStripeSubscriptionId());
+    }
+
+    public function testAFailedPaymentForAReplacedSubscriptionIsIgnored(): void
+    {
+        [$client, , $user] = $this->subscriber();
+
+        $this->webhook($client, 'invoice.payment_failed', $this->invoice('sub_old_one'));
+
+        $fresh = $this->freshEm()->getRepository(User::class)->find($user->getId());
+        self::assertSame('active', $fresh->getSubscriptionStatus());
+    }
+
     /** The message names the plan being canceled, not a comp that outlasts it. */
     public function testTheEndingPlanIsTheBilledOne(): void
     {
@@ -123,6 +152,21 @@ final class SubscriptionEndDateTest extends WebTestCase
             'current_period_end' => (new \DateTimeImmutable('+20 days'))->getTimestamp(),
             'items' => ['object' => 'list', 'data' => [['price' => ['id' => self::LOOP_PLUS_PRICE]]]],
         ], $with);
+    }
+
+    /** @return array<string, mixed> */
+    private function invoice(string $subscriptionId): array
+    {
+        return [
+            'id' => 'in_' . bin2hex(random_bytes(6)),
+            'object' => 'invoice',
+            'customer' => self::CUSTOMER,
+            'status' => 'open',
+            'parent' => [
+                'type' => 'subscription_details',
+                'subscription_details' => ['subscription' => $subscriptionId],
+            ],
+        ];
     }
 
     /** @param array<string, mixed> $object */
