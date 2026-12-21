@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "90685a8cf534cff263e4eab63e80ead4",
+    "content-hash": "4dd36e419f3c58236defeeb8f4dfb7ec",
     "packages": [
         {
             "name": "composer/semver",
@@ -1930,28 +1930,29 @@
         },
         {
             "name": "stripe/stripe-php",
-            "version": "v20.3.2",
+            "version": "v24.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/stripe/stripe-php.git",
-                "reference": "e03f6cb42c3e420093b28169d5f422788782ed77"
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/e03f6cb42c3e420093b28169d5f422788782ed77",
-                "reference": "e03f6cb42c3e420093b28169d5f422788782ed77",
+                "url": "https://api.github.com/repos/stripe/stripe-php/zipball/de33b89b68a161a0792323fe369f1eb6a33a8568",
+                "reference": "de33b89b68a161a0792323fe369f1eb6a33a8568",
                 "shasum": ""
             },
             "require": {
                 "ext-curl": "*",
                 "ext-json": "*",
                 "ext-mbstring": "*",
-                "php": ">=7.2.0"
+                "php": ">=7.4.0"
             },
             "require-dev": {
                 "friendsofphp/php-cs-fixer": "3.94.0",
                 "phpstan/phpstan": "^1.2",
-                "phpunit/phpunit": "^8.0 || ^9.0"
+                "phpunit/phpunit": "^8.0 || ^9.0",
+                "symfony/var-dumper": "^5.4 || ^6.4 || ^7.4 || ^8.0"
             },
             "type": "library",
             "extra": {
@@ -1986,9 +1987,10 @@
             ],
             "support": {
                 "issues": "https://github.com/stripe/stripe-php/issues",
-                "source": "https://github.com/stripe/stripe-php/tree/v20.3.2"
+                "source": "https://github.com/stripe/stripe-php/tree/v24.0.0"
             },
-            "time": "2026-10-27T19:47:06+00:00"
+            "time": "2026-12-17T20:04:04+00:00",
+            "published-time": "2026-12-17T20:05:13+00:00"
         },
         {
             "name": "symfony/asset",
