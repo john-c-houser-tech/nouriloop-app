@@ -32,14 +32,14 @@ final class AdminTierControlsTest extends WebTestCase
 
         // Free → Loop.
         $this->clickRowAction($client, 'Upgrade to Loop', $target->getId());
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($target->getId());
         self::assertSame(SubscriptionTier::Loop, $fresh->getCompTier());
         self::assertNull($fresh->getCompExpiresAt(), 'admin upgrades grant PERMANENT comps');
 
         // Loop → Loop+; then the Upgrade item disappears at the top.
         $this->clickRowAction($client, 'Upgrade to Loop+', $target->getId());
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($target->getId());
         self::assertSame(SubscriptionTier::LoopPlus, $fresh->getCompTier());
 
@@ -61,13 +61,13 @@ final class AdminTierControlsTest extends WebTestCase
 
         // Loop+ → Loop: still comped, one step down.
         $this->clickRowAction($client, 'Downgrade to Loop', $target->getId());
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($target->getId());
         self::assertSame(SubscriptionTier::Loop, $fresh->getCompTier());
 
         // Loop → Free: the comp is cleared entirely, not stored as "comp Free".
         $this->clickRowAction($client, 'Downgrade to Free', $target->getId());
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($target->getId());
         self::assertNull($fresh->getCompTier());
         self::assertNull($fresh->getCompExpiresAt());
@@ -93,7 +93,7 @@ final class AdminTierControlsTest extends WebTestCase
         $client->loginUser($admin);
 
         $this->clickRowAction($client, 'Downgrade to Loop', $target->getId());
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($target->getId());
         self::assertSame(SubscriptionTier::Loop, $fresh->getCompTier());
         self::assertSame(
@@ -129,7 +129,7 @@ final class AdminTierControlsTest extends WebTestCase
         $client->submit($staleForm);
         $this->assertResponseRedirects('/admin/users');
         $client->followRedirect(); // consume the success flash
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($payer->getId());
         self::assertNull($fresh->getCompTier(), 'a comp at/below the paid tier is cleared, not stored');
         self::assertSame(SubscriptionTier::Loop, $fresh->getSubscriptionTier());
@@ -147,7 +147,7 @@ final class AdminTierControlsTest extends WebTestCase
             'managed in Stripe',
             $client->followRedirect()->html(),
         );
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($payer->getId());
         self::assertSame(SubscriptionTier::Loop, $fresh->getSubscriptionTier());
         self::assertNull($fresh->getCompTier());
@@ -164,7 +164,7 @@ final class AdminTierControlsTest extends WebTestCase
 
         $client->request('POST', '/admin/users/' . $victim->getId() . '/tier/up');
         $this->assertResponseStatusCodeSame(403);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->find($victim->getId())->getCompTier());
     }
 

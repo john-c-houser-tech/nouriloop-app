@@ -70,7 +70,7 @@ final class MealReanalyzeTest extends WebTestCase
         $this->assertResponseRedirects('/meal/' . $meal->getId() . '/reanalyze/review');
 
         // Nothing is written yet — the whole point of the review step.
-        $em->clear();
+        $em = $this->freshEm();
         $pending = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(self::STORED_CALORIES, $pending->getNutritionData()->getCalories());
         self::assertNull($pending->getReanalyzedAt());
@@ -85,7 +85,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Apply this estimate')->form());
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         $n = $fresh->getNutritionData();
         self::assertSame(self::PROPOSED_CALORIES, $n->getCalories());
@@ -150,7 +150,7 @@ final class MealReanalyzeTest extends WebTestCase
             $client->getCrawler()->html(),
         );
 
-        $em->clear();
+        $em = $this->freshEm();
         $unchanged = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(455.0, $unchanged->getNutritionData()->getCalories());
         self::assertNotNull($unchanged->getNutritionEditedAt());
@@ -163,7 +163,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($form);
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $applied = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(self::PROPOSED_CALORIES, $applied->getNutritionData()->getCalories());
         self::assertNull($applied->getNutritionEditedAt(), 'manual provenance no longer describes the numbers');
@@ -192,7 +192,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Apply this estimate')->form());
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $reanalyzed = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertNotNull($reanalyzed->getReanalyzedAt());
         self::assertNull($reanalyzed->getNutritionEditedAt());
@@ -204,7 +204,7 @@ final class MealReanalyzeTest extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $corrected = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(505.0, $corrected->getNutritionData()->getCalories());
         self::assertNotNull($corrected->getNutritionEditedAt(), 'the manual stamp lands');
@@ -232,7 +232,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Discard')->form());
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(self::STORED_CALORIES, $fresh->getNutritionData()->getCalories());
         self::assertSame('Lentil soup with bread', $fresh->getAiDescription());
@@ -273,7 +273,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Apply this estimate')->form());
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $kept = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame('uploads/meals/' . basename($original), $kept->getImagePath());
         self::assertFileExists($original, 'the meal photo is untouched');
@@ -293,7 +293,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Apply this estimate')->form());
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $swapped = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame('uploads/meals/' . basename($replacement), $swapped->getImagePath());
         self::assertFileExists($replacement);
@@ -388,7 +388,7 @@ final class MealReanalyzeTest extends WebTestCase
         // The meal's own slot comes back; the re-analysis's does not.
         self::assertSame($spent + 1, $allowance->remaining($user));
 
-        $em->clear();
+        $em = $this->freshEm();
         $events = $em->getRepository(AnalysisEvent::class)->findAll();
         self::assertCount(1, $events, 'the ledger row outlives the meal');
         self::assertNull($events[0]->getMealEntry(), 'its meal link is nulled, not cascaded');
@@ -457,7 +457,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->request('GET', '/meal/' . $mealB->getId() . '/reanalyze/review');
         $this->assertResponseRedirects('/meal/' . $mealB->getId() . '/reanalyze');
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame(
             self::STORED_CALORIES,
             $em->getRepository(MealEntry::class)->find($mealB->getId())->getNutritionData()->getCalories(),
@@ -499,7 +499,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($review->selectButton('Apply this estimate')->form());
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertNotNull($fresh->getNutritionData());
         self::assertSame(self::PROPOSED_CALORIES, $fresh->getNutritionData()->getCalories());
@@ -541,7 +541,7 @@ final class MealReanalyzeTest extends WebTestCase
         $client->submit($reloaded->selectButton('Apply this estimate')->form());
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         // The estimate landed (it was paid for) …
         self::assertSame(self::PROPOSED_CALORIES, $fresh->getNutritionData()->getCalories());

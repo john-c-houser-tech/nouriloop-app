@@ -68,7 +68,7 @@ final class LocaleSettingsTest extends WebTestCase
         self::assertStringContainsString('Registra tu primera comida', $body);
         self::assertSame('es', $crawler->filter('html')->attr('lang'));
 
-        $em->clear();
+        $em = $this->freshEm();
         $saved = $em->getRepository(User::class)->findOneBy(['email' => 'locale@test.local']);
         self::assertSame(SupportedLocale::Spanish, $saved->getLocale());
 
@@ -173,8 +173,9 @@ final class LocaleSettingsTest extends WebTestCase
             ] as $locale
         ) {
             $lang = $locale->value;
-            // Requests in between detach the seeded entity — re-attach by id
+            // Requests in between boot a new kernel: fetch the EntityManager and user again
             // (same gotcha as the favorites test above).
+            $em = $this->freshEm();
             $managed = $em->getRepository(User::class)->find($user->getId());
             $managed->setLocale($locale);
             $em->flush();
@@ -394,7 +395,8 @@ final class LocaleSettingsTest extends WebTestCase
         // Seed a favorite: the populated list exercises the usage count, the
         // meal-type options via transKey, and (via the edit POST) a
         // parameterized controller flash.
-        // Requests in between detached the seeded entity — re-attach by id.
+        // Requests in between boot a new kernel: fetch the EntityManager and user again.
+        $em = $this->freshEm();
         $managedUser = $em->getRepository(User::class)->find($user->getId());
         $favorite = new \App\Entity\Favorite();
         $favorite->setUser($managedUser);
@@ -571,6 +573,7 @@ final class LocaleSettingsTest extends WebTestCase
 
         // Seed one weight reading so the metric-card branch renders: transKey
         // label, bucketTransKey sublabel, and the readings ICU plural.
+        $em = $this->freshEm();
         $managedUser = $em->getRepository(User::class)->find($user->getId());
         $metric = new \App\Entity\HealthMetric();
         $metric->setUser($managedUser);
@@ -620,6 +623,7 @@ final class LocaleSettingsTest extends WebTestCase
         );
 
         // Comp the user to Loop+ — the predict form renders in Spanish.
+        $em = $this->freshEm();
         $managedUser = $em->getRepository(User::class)->find($user->getId());
         $managedUser->setCompTier(\App\Enum\SubscriptionTier::LoopPlus);
         $em->flush();
@@ -685,7 +689,7 @@ final class LocaleSettingsTest extends WebTestCase
         self::assertNotEmpty($sent, 'the no-meals notice should be due');
 
         // The in-app mirror was written in the RECIPIENT's locale.
-        $em->clear();
+        $em = $this->freshEm();
         $notification = $em->getRepository(\App\Entity\Notification::class)
             ->findOneBy([], ['id' => 'DESC']);
         self::assertNotNull($notification);
@@ -806,7 +810,7 @@ final class LocaleSettingsTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'mx@test.local']);
         self::assertNotNull($user);
         self::assertSame(SupportedLocale::SpanishMexico, $user->getLocale());
@@ -829,7 +833,7 @@ final class LocaleSettingsTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'ja@test.local']);
         self::assertNotNull($user);
         self::assertSame(SupportedLocale::English, $user->getLocale());

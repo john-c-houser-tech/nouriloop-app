@@ -48,7 +48,7 @@ PR as any behavioral/structural/infra change (already stated above), and if you 
 claim to `FEATURES.md` or any business-folder doc, make sure it agrees with what's here.
 
 ## Stack
-- **Framework:** Symfony 7.4 (PHP ≥ 8.2), Doctrine ORM, Twig, Bootstrap 5 (CDN).
+- **Framework:** Symfony 8.2 (PHP ≥ 8.4), Doctrine ORM, Twig, Bootstrap 5 (CDN).
 - **DB:** MariaDB (local). Migrations in `migrations/`.
 - **Standards:** PSR-12, enforced by PHP_CodeSniffer (`phpcs.xml.dist`). Every PHP
   file uses `declare(strict_types=1)`.
@@ -64,7 +64,7 @@ claim to `FEATURES.md` or any business-folder doc, make sure it agrees with what
 - Tests: `vendor/bin/phpunit` (unit/functional) · `vendor/bin/phpunit -c phpunit.e2e.xml.dist` (browser E2E) — see **Testing & CI**
 - Self-host stack (Docker): `scripts/selfhost-init.sh localhost && docker compose up -d --build` — see `docs/self-hosting.md` and `.claude/rules/self-hosting.md`
 
-**Local setup.** Any PHP ≥ 8.2 with `intl` and `imagick`, MariaDB, and a mail catcher
+**Local setup.** Any PHP ≥ 8.4 with `intl` and `imagick`, MariaDB, and a mail catcher
 (Mailpit on `127.0.0.1:1025`) will run the app; put `APP_SECRET`, `DATABASE_URL` and
 (optionally) `ANTHROPIC_API_KEY` in an untracked `.env.local`. To use OpenRouter or a
 local Ollama instead of Anthropic, set the `AI_PROVIDER` block (see `.env` and

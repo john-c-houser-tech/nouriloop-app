@@ -13,6 +13,21 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 trait DbResetTrait
 {
+    /**
+     * The current kernel's EntityManager, cleared. Fetch it again after every request:
+     * since Symfony 8.2 the test client boots a new kernel before each request after the
+     * first, and an EntityManager fetched before that keeps returning entities as they
+     * were, even after clear(). The database itself is current (a raw query on the old
+     * connection sees the write); only reads through the old manager are stale.
+     */
+    protected function freshEm(): EntityManagerInterface
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->clear();
+
+        return $em;
+    }
+
     /** Truncate every app table so each test starts from a known-empty schema. */
     protected function truncateAll(EntityManagerInterface $em): void
     {
