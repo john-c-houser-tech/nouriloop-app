@@ -93,7 +93,7 @@ final class SupplementScanAllowanceTest extends WebTestCase
         $this->submitScan($client, [$this->makeJpeg(70)]);
         self::assertResponseRedirects('/supplements/confirm');
 
-        $em->clear();
+        $em = $this->freshEm();
         $events = $em->getRepository(AnalysisEvent::class)->findAll();
         self::assertCount(1, $events);
         self::assertSame(AnalysisKind::SupplementScan, $events[0]->getKind());
@@ -116,7 +116,7 @@ final class SupplementScanAllowanceTest extends WebTestCase
         $this->submitScan($client, [$this->makeJpeg(90)]);
 
         self::assertResponseRedirects('/supplements/confirm');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(1, $em->getRepository(AnalysisEvent::class)->findAll());
     }
 

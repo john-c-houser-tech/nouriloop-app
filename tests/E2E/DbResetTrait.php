@@ -14,11 +14,13 @@ use Doctrine\ORM\EntityManagerInterface;
 trait DbResetTrait
 {
     /**
-     * The current kernel's EntityManager, cleared. Fetch it again after every request:
-     * since Symfony 8.2 the test client boots a new kernel before each request after the
-     * first, and an EntityManager fetched before that keeps returning entities as they
-     * were, even after clear(). The database itself is current (a raw query on the old
-     * connection sees the write); only reads through the old manager are stale.
+     * The current kernel's EntityManager, cleared. Fetch it again after every request.
+     * The test client boots a new kernel before each request after the first (it always
+     * has), and since Symfony 8.2 a repository from the manager fetched before that is
+     * bound to yet another manager: the old manager's clear() doesn't reach it, so a
+     * second read of an entity returns the old object, and changes to an entity loaded
+     * through it aren't flushed. The old manager's DQL, raw SQL and new entities still
+     * work, which is why many tests kept passing; fetching again avoids the difference.
      */
     protected function freshEm(): EntityManagerInterface
     {

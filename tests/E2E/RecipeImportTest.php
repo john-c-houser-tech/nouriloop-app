@@ -58,7 +58,7 @@ final class RecipeImportTest extends WebTestCase
         ]);
         $this->assertResponseRedirects('/meal/favorites');
 
-        $em->clear();
+        $em = $this->freshEm();
         $favorite = $em->getRepository(Favorite::class)->findOneBy([]);
         self::assertNotNull($favorite);
         self::assertSame('Family lentil soup', $favorite->getName());
@@ -91,7 +91,7 @@ final class RecipeImportTest extends WebTestCase
         $crawler = $client->followRedirect();
         $this->submitConfirm($client, $crawler, ['servings' => '8']);
 
-        $em->clear();
+        $em = $this->freshEm();
         $favorite = $em->getRepository(Favorite::class)->findOneBy([]);
         $crawler = $client->request('GET', '/meal/favorites');
         $form = $crawler->filter('form[action="/meal/favorite/' . $favorite->getId() . '/log"]')->form([
@@ -107,7 +107,7 @@ final class RecipeImportTest extends WebTestCase
         self::assertInstanceOf(MockHttpClient::class, $mock);
         self::assertSame(0, $mock->getRequestsCount(), 'logging from an imported favorite must not hit the API');
 
-        $em->clear();
+        $em = $this->freshEm();
         $meal = $em->getRepository(MealEntry::class)->findOneBy([]);
         self::assertNotNull($meal);
         self::assertEqualsWithDelta(400.0, (float) $meal->getNutritionData()->getCalories(), 0.01, '2 servings');
@@ -195,7 +195,7 @@ final class RecipeImportTest extends WebTestCase
         // The updated estimate saves normally afterwards.
         $this->submitConfirm($client, $crawler, ['servings' => '8']);
         $this->assertResponseRedirects('/meal/favorites');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNotNull($em->getRepository(Favorite::class)->findOneBy([]));
     }
 
@@ -244,7 +244,7 @@ final class RecipeImportTest extends WebTestCase
             $client->followRedirect();
         }
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(Favorite::class)->findOneBy([]), 'nothing was saved');
     }
 

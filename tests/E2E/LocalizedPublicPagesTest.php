@@ -206,7 +206,7 @@ final class LocalizedPublicPagesTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseRedirects();
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'urllocale@test.local']);
         self::assertNotNull($user);
         self::assertSame(SupportedLocale::SpanishMexico, $user->getLocale());

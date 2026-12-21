@@ -55,7 +55,7 @@ final class MealClarifyRoundCapTest extends WebTestCase
 
         // …and saving still works.
         $this->postClarify($client, ['accept' => '1', 'portions' => '1']);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(1, $em->getRepository(MealEntry::class)->findAll());
     }
 

@@ -31,7 +31,7 @@ final class HealthImportCsrfTest extends WebTestCase
         self::assertResponseRedirects('/health-metrics/import');
         $crawler = $client->followRedirect();
         self::assertStringContainsString('Your session expired', $crawler->html());
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(0, $em->getRepository(HealthMetric::class)->findAll());
     }
 
@@ -47,7 +47,7 @@ final class HealthImportCsrfTest extends WebTestCase
         );
 
         self::assertResponseRedirects('/health-metrics/import');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(0, $em->getRepository(HealthMetric::class)->findAll());
     }
 
@@ -61,7 +61,7 @@ final class HealthImportCsrfTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseRedirects('/health-metrics');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(2, $em->getRepository(HealthMetric::class)->findAll());
     }
 

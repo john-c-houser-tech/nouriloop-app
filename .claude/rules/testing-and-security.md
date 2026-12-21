@@ -38,17 +38,24 @@ same PR as any change to the behavior it describes.
     — incl. effective-tier where a comped-Loop+/stored-Free user files under Loop+ —
     filters survive a page boundary, and a dropdown row action still round-trips). They
     reuse `tests/E2E/DbResetTrait` for the schema reset.
-  - ⚠️ **Two Symfony 8.2 test-client changes (2026-12-21) bite these tests.** The client
-    boots a new kernel before every request after the first, and an EntityManager fetched
-    before that keeps returning entities as they were, even after `clear()`, and a write
-    through it doesn't reach the database (the database itself is current: a raw query on
-    the old connection sees the newest row). So after a request, fetch the manager again
-    with `DbResetTrait::freshEm()` (the current kernel's manager, cleared) before reading
-    or writing. And the mailer assertions (`assertEmailCount`, `getMailerMessage`) cover
-    every email the client has sent, not just the last request's: count cumulatively, and
-    take the newest message on purpose (`getMailerMessage($n)` or the last of
-    `getMailerMessages()`), since `getMailerMessage()` alone returns the first. 17 tests
-    in 9 files needed one or the other at the upgrade.
+  - ⚠️ **Two Symfony 8.2 test-client changes (2026-12-21) bite these tests.**
+    1. **An EntityManager fetched before a request goes partly stale after it.** The
+       client boots a new kernel before each request after the first (that isn't new),
+       and since 8.2 a repository from the old manager is bound to a third manager, so the
+       old manager's `clear()` doesn't reach it: a second read of an entity returns the
+       object as it was, and changes to an entity loaded through it aren't flushed. The
+       old manager's DQL, raw SQL and `persist()` of new entities still reach the database.
+       Rule: after a request, fetch the manager again with `DbResetTrait::freshEm()` (the
+       current kernel's manager, cleared) before reading or writing. Every
+       `$em->clear()` in the in-process tests became `$em = $this->freshEm()` at the
+       upgrade: 17 tests in 9 files had failed, and about 35 more passed only because
+       they read each entity once.
+    2. **The mailer assertions (`assertEmailCount`, `getMailerMessage`) cover every email
+       the client has sent**, not just the last request's, because the mailer's message
+       logger is now kept across kernel restarts (`kernel.test_state`). A new
+       `createClient()` starts the count again. Count cumulatively, and take the newest
+       message on purpose (`getMailerMessage($n)` or the last of `getMailerMessages()`),
+       since `getMailerMessage()` alone returns the first.
 - **Config tests** (`tests/Config/`): plain `TestCase`s that assert an invariant of the
   project's own config files that no runtime test can reach. `MonologHandlerPathsTest` parses
   the YAML, because the container under test is `test` and the config that matters is

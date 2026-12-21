@@ -40,7 +40,7 @@ final class PublicRegistrationTest extends WebTestCase
         $client->followRedirect();
         $this->assertResponseIsSuccessful();
 
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'free@test.local']);
         self::assertNotNull($user, 'a no-code signup creates the account');
         self::assertSame(SubscriptionTier::Free, $user->getSubscriptionTier());
@@ -66,7 +66,7 @@ final class PublicRegistrationTest extends WebTestCase
         // auto-login to the dashboard; there's no user to sign in here, so the
         // fake success keeps the old login-page redirect.)
         $this->assertResponseRedirects('/login');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'bot@test.local']));
     }
 
@@ -87,7 +87,7 @@ final class PublicRegistrationTest extends WebTestCase
 
         // A non-blank but invalid code is rejected (422 re-render), no account.
         $this->assertResponseStatusCodeSame(422);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'hopeful@test.local']));
     }
 }

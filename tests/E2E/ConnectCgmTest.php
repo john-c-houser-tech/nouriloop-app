@@ -168,14 +168,14 @@ final class ConnectCgmTest extends WebTestCase
         self::assertSame(30, $status['glucose']['recentCount']);
         self::assertSame(5, $status['glucose']['medianGapMinutes']);
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'dense@test.local']);
         $markedAt = $reloaded->getOnboardingHealthAt();
         self::assertNotNull($markedAt, 'reaching dense marks the onboarding health step');
 
         // Idempotent on the next poll.
         self::assertSame('dense', $this->fetchStatus($client)['state']);
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'dense@test.local']);
         self::assertEquals($markedAt, $reloaded->getOnboardingHealthAt());
     }

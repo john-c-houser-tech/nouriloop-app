@@ -76,7 +76,7 @@ final class EmptyStateCtaTest extends WebTestCase
         $em->flush();
         // Drop the identity map so the request re-hydrates the user with a real
         // PersistentCollection (the in-memory User still has an empty ArrayCollection).
-        $em->clear();
+        $em = $this->freshEm();
 
         $crawler = $client->request('GET', '/supplements?days=7');
         self::assertResponseIsSuccessful();

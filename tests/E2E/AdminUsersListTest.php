@@ -143,7 +143,7 @@ final class AdminUsersListTest extends WebTestCase
         $client->submit($form);
 
         self::assertResponseRedirects('/admin/users');
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->find($target->getId());
         self::assertSame(SubscriptionTier::Loop, $reloaded->getCompTier());
     }

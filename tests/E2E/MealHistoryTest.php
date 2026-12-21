@@ -129,7 +129,7 @@ final class MealHistoryTest extends WebTestCase
         );
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $favorite = $em->getRepository(Favorite::class)->findOneBy([]);
         self::assertNotNull($favorite, 'a favorite was created from the stored meal');
         self::assertSame('Trusty lentils', $favorite->getName());
@@ -171,7 +171,7 @@ final class MealHistoryTest extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(MealType::Lunch, $fresh->getMealType());
         self::assertSame('actually ate this earlier', $fresh->getNotes());
@@ -206,7 +206,7 @@ final class MealHistoryTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422, 'invalid form re-renders as 422');
         self::assertStringContainsString('That date and time is in the future.', $client->getCrawler()->html());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame('08:30', $fresh->getLoggedAt()->format('H:i'), 'rejected edit changed nothing');
     }
@@ -229,7 +229,7 @@ final class MealHistoryTest extends WebTestCase
         ]);
         $this->assertResponseStatusCodeSame(404);
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(MealType::Lunch, $fresh->getMealType());
         self::assertNull($fresh->getNotes());

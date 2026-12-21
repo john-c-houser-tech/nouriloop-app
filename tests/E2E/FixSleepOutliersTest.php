@@ -43,7 +43,7 @@ final class FixSleepOutliersTest extends WebTestCase
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Corrected 1 night', $tester->getDisplay());
 
-        $em->clear();
+        $em = $this->freshEm();
         $repo = static::getContainer()->get(HealthMetricRepository::class);
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'sleeper@test.local']);
 
@@ -91,7 +91,7 @@ final class FixSleepOutliersTest extends WebTestCase
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Dry run', $tester->getDisplay());
 
-        $em->clear();
+        $em = $this->freshEm();
         $rows = $em->getRepository(HealthMetric::class)->findAll();
         self::assertCount(2, $rows, 'dry run leaves both seeded rows untouched');
         foreach ($rows as $row) {
