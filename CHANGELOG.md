@@ -10,6 +10,14 @@ listed.
 
 ## Unreleased
 
+## 3.3.8 - 2026-12-21
+
+### Security
+- Twig updated to 3.32.1 for the four advisories it published on 2026-12-21. Two let
+  embed blocks and macros skip the escaping strategy of an enclosing `autoescape` tag,
+  and two let sandboxed templates get past the sandbox's rules. NouriLoop's templates
+  don't use the `autoescape` tag or the sandbox, so none of the four reached the app.
+
 ## 3.3.7 - 2026-12-19
 
 ### Security
