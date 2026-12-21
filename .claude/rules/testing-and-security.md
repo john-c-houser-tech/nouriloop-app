@@ -25,6 +25,17 @@ same PR as any change to the behavior it describes.
   health-metric CSV import, trends, symptoms, goal setup (chat→confirm), settings,
   API-token ingestion, and admin access control. `tests/E2E/E2ETestCase` truncates + seeds
   a per-test user and clears cookies between tests (Panther reuses one browser).
+  - ⚠️ **Set `ANTHROPIC_API_KEY` to any value before a local run**
+    (`ANTHROPIC_API_KEY=ci-test-key vendor/bin/phpunit -c phpunit.e2e.xml.dist`). Claude
+    is mocked in `test`, but the container still reads the variable and neither `.env`
+    nor `.env.test` defines it. Without it every test that boots the container fails with
+    "Environment variable not found", and the half-finished runs then cascade into
+    database lock timeouts that look like a different problem. CI sets it in the workflow.
+  - ⚠️ **One browser-suite run at a time per machine.** Every checkout and worktree
+    shares the `nutrition_test` database, Panther's port 9080 and chromedriver's 9515, and
+    each run truncates and reseeds the tables, so two at once fail with lock wait timeouts
+    and "element not found" (2026-12-21: a review's run and a fix's run broke each other
+    twice). Check with `pgrep -af "phpunit -c phpunit.e2e"` first.
   - The suite **also** holds a few **in-process `WebTestCase`** tests (not Panther —
     KernelBrowser/CommandTester) that need the **real DB** but no browser, kept here so
     they run in the DB-having e2e job and stay out of the DB-less unit job:
