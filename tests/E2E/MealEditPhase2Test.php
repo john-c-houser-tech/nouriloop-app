@@ -52,7 +52,7 @@ final class MealEditPhase2Test extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         $n = $fresh->getNutritionData();
         self::assertSame(550.0, $n->getCalories());
@@ -92,7 +92,7 @@ final class MealEditPhase2Test extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(430.0, $fresh->getNutritionData()->getCalories(), 'blank keeps the stored value');
         self::assertNull($fresh->getNutritionEditedAt());
@@ -117,7 +117,7 @@ final class MealEditPhase2Test extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         $n = $fresh->getNutritionData();
         self::assertSame(215.0, $n->getCalories());
@@ -158,7 +158,7 @@ final class MealEditPhase2Test extends WebTestCase
             $client->getCrawler()->html(),
         );
 
-        $em->clear();
+        $em = $this->freshEm();
         $unchanged = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame($oldDay->format('Y-m-d'), $unchanged->getLoggedAt()->format('Y-m-d'));
 
@@ -170,7 +170,7 @@ final class MealEditPhase2Test extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $moved = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame($newDay->format('Y-m-d H:i'), $moved->getLoggedAt()->format('Y-m-d H:i'));
         self::assertNotNull($moved->getEditedAt());
@@ -233,7 +233,7 @@ final class MealEditPhase2Test extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(MealType::Snack, $fresh->getMealType());
         self::assertNull($fresh->getNutritionEditedAt());

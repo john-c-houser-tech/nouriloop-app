@@ -162,7 +162,7 @@ final class GrantCompCommandTest extends WebTestCase
 
     private function reload(EntityManagerInterface $em, string $email): User
     {
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => $email]);
         self::assertNotNull($user);
 

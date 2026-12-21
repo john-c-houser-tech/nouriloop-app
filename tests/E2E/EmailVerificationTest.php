@@ -62,7 +62,7 @@ final class EmailVerificationTest extends WebTestCase
         $this->assertResponseRedirects();
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'fresh@test.local']);
         self::assertTrue($user->isEmailVerified(), 'consuming the confirm link verifies');
 
@@ -105,7 +105,7 @@ final class EmailVerificationTest extends WebTestCase
         $client->followRedirect();
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'stilloggedin@test.local']);
         self::assertTrue($user->isEmailVerified(), 'link consumed while logged in verifies');
         self::assertStringNotContainsString(
@@ -140,7 +140,7 @@ final class EmailVerificationTest extends WebTestCase
         $this->assertResponseRedirects('/login');
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'forgetful@test.local']);
         self::assertTrue($user->isEmailVerified(), 'completing a reset proves inbox control');
     }
@@ -160,17 +160,18 @@ final class EmailVerificationTest extends WebTestCase
         ]);
         $client->followRedirect();
 
-        // Three resends pass the limiter and send mail…
+        // Three resends pass the limiter and send mail… (since Symfony 8.2 the count is
+        // every email the client sent, so it climbs by one each time.)
         for ($i = 0; $i < 3; $i++) {
             $client->submitForm('Resend confirmation email');
             $this->assertResponseRedirects();
-            $this->assertEmailCount(1);
+            $this->assertEmailCount($i + 1);
             $client->followRedirect();
         }
 
-        // …the fourth is rate-limited: no email, error flash.
+        // …the fourth is rate-limited: no new email, error flash.
         $client->submitForm('Resend confirmation email');
-        $this->assertEmailCount(0);
+        $this->assertEmailCount(3);
         $crawler = $client->followRedirect();
         self::assertStringContainsString(
             'sent recently',

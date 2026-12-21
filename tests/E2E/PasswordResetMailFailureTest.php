@@ -58,7 +58,7 @@ final class PasswordResetMailFailureTest extends WebTestCase
         $this->requestReset($client, 'forgetful@test.local');
         $this->assertResponseRedirects('/reset-password/check-email');
         $failedPage = $client->followRedirect()->html();
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(
             0,
             $em->getRepository(ResetPasswordRequest::class)->findAll(),
@@ -75,7 +75,7 @@ final class PasswordResetMailFailureTest extends WebTestCase
         $this->requestReset($client, 'forgetful@test.local');
         $this->assertResponseRedirects('/reset-password/check-email');
         $this->assertEmailCount(1);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(1, $em->getRepository(ResetPasswordRequest::class)->findAll());
     }
 
@@ -98,7 +98,7 @@ final class PasswordResetMailFailureTest extends WebTestCase
             'no real token is kept for the check-email page',
         );
         $failedPage = $client->followRedirect()->html();
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(
             0,
             $em->getRepository(ResetPasswordRequest::class)->findAll(),

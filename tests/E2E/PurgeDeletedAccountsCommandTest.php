@@ -37,7 +37,7 @@ final class PurgeDeletedAccountsCommandTest extends WebTestCase
         self::assertStringContainsString('Dry run', $tester->getDisplay());
         self::assertStringContainsString('due@test.local', $tester->getDisplay());
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNotNull($em->getRepository(User::class)->findOneBy(['email' => 'due@test.local']));
     }
 
@@ -67,7 +67,7 @@ final class PurgeDeletedAccountsCommandTest extends WebTestCase
         $tester->assertCommandIsSuccessful();
         self::assertStringContainsString('Purged 1 of 1', $tester->getDisplay());
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'due@test.local']));
         self::assertNotNull($em->getRepository(User::class)->findOneBy(['email' => 'not-yet-due@test.local']));
         self::assertNotNull($em->getRepository(User::class)->findOneBy(['email' => 'untouched@test.local']));

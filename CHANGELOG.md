@@ -10,6 +10,10 @@ listed.
 
 ## Unreleased
 
+### Changed
+- Symfony updated from 7.4 to 8.2. A self-hosted copy that doesn't use the Docker image
+  now needs PHP 8.4 or newer; the image already has it.
+
 ## 3.3.8 - 2026-12-21
 
 ### Security

@@ -829,15 +829,4 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         return in_array('ROLE_ADMIN', $this->getRoles(), true);
     }
-
-    /**
-     * No-op: we never hold plaintext credentials on the entity (the password is already
-     * hashed), so there is nothing to erase. The #[\Deprecated] attribute is how Symfony
-     * 7.3 asks an empty eraseCredentials() to opt out of the deprecation that
-     * symfony/security-http's AuthenticatorManager otherwise logs on every authentication.
-     */
-    #[\Deprecated]
-    public function eraseCredentials(): void
-    {
-    }
 }

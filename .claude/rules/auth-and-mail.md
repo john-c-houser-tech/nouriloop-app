@@ -254,3 +254,11 @@ Applies to all mail (password reset, notifications, new-user admin notice, welco
   `when@dev`/`when@prod` only, so in `test` they fall back to server-rendered, session-backed
   tokens — the browser E2E suite then doesn't depend on request headers or any JS. CSRF
   stays on in every env.
+- ⚠️ **Symfony 8.2's `security-csrf` recipe adds `config/packages/csrf_protection.yaml`
+  with its own stateless list; it was deleted at the 8.2 upgrade (2026-12-21)** because it
+  would add to `csrf.yaml` in every env and make login and logout stateless under `test`
+  too. If it ever reappears (a forced recipe install), delete it again; `csrf.yaml` is the
+  one place this is set (`testing-and-security.md` ▸ Symfony release line). The same trap
+  waits in `symfony/form`'s recipe, still at its 7.4 version and the owner of `csrf.yaml`:
+  its 8.2 version makes `submit` stateless in every env, so a `recipes:update symfony/form`
+  needs its `csrf.yaml` change undone.

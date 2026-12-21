@@ -44,7 +44,7 @@ final class StarterGoalFlowTest extends WebTestCase
             ->form();
         $client->submit($form);
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->findOneBy([]);
         self::assertNotNull($goal, 'one tap creates the goal');
         self::assertResponseRedirects('/goals/' . $goal->getId());
@@ -93,7 +93,7 @@ final class StarterGoalFlowTest extends WebTestCase
             ->form();
         $client->submit($form);
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->findOneBy([]);
         self::assertNotNull($goal);
         self::assertSame(GoalMetric::Sugar, $goal->getDefinition()->metric);
@@ -118,7 +118,7 @@ final class StarterGoalFlowTest extends WebTestCase
         ]);
         self::assertResponseRedirects('/goals/new');
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(NutritionGoal::class)->findOneBy([]));
     }
 

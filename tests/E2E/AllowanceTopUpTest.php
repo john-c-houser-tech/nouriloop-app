@@ -125,7 +125,7 @@ final class AllowanceTopUpTest extends WebTestCase
 
         static::getContainer()->get(AccountDeletionService::class)->purgeUser($user);
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(0, $em->getRepository(AllowanceTopUp::class)->findAll());
     }
 

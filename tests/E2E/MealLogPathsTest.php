@@ -52,7 +52,7 @@ final class MealLogPathsTest extends WebTestCase
         $client->submit($crawler->selectButton('Save to log')->form());
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $meal = $em->getRepository(MealEntry::class)->findOneBy([]);
         self::assertNotNull($meal->getImagePath(), 'the first photo is the thumbnail');
         self::assertFileExists($uploadsDir . '/' . basename($meal->getImagePath()));
@@ -141,7 +141,7 @@ final class MealLogPathsTest extends WebTestCase
             ['name' => 'grilled chicken breast', 'amount' => '150', 'unit' => 'g'],
             ['name' => 'brown rice', 'amount' => '1', 'unit' => 'cup'],
         ];
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame($edited, $em->getRepository(MealEntry::class)->findOneBy([])->getIngredients());
         self::assertSame($edited, $em->getRepository(Favorite::class)->findOneBy([])->getIngredients());
     }
@@ -164,7 +164,7 @@ final class MealLogPathsTest extends WebTestCase
         $client->submit($crawler->selectButton('Save to log')->form());
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $meal = $em->getRepository(MealEntry::class)->findOneBy([]);
         self::assertNotNull($meal, 'the described meal saved');
         self::assertNull($meal->getImagePath());
@@ -225,7 +225,7 @@ final class MealLogPathsTest extends WebTestCase
         $crawler = $this->submitLog($client);
 
         self::assertStringContainsString('Add a photo or describe your meal', $crawler->html());
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(MealEntry::class)->findOneBy([]), 'nothing was analyzed or saved');
     }
 
@@ -333,7 +333,7 @@ final class MealLogPathsTest extends WebTestCase
 
         $em->remove($favorite);
         $em->flush();
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->find($user->getId());
         self::assertSame(AnalysisAllowance::FREE_MONTHLY_LIMIT, $allowance->remaining($user));
     }
