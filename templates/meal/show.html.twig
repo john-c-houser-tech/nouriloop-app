@@ -135,25 +135,25 @@
                 <div class="row g-2 text-center mb-3">
                     <div class="col-6 col-sm-3">
                         <div class="bg-warning bg-opacity-10 rounded p-2">
-                            <div class="fw-bold fs-5">{{ n.calories|format_number({fraction_digit: 0}) }}</div>
+                            <div class="fw-bold fs-5">{{ n.calories is null ? '—' : n.calories|format_number({fraction_digit: 0}) }}</div>
                             <small class="text-muted">{{ 'macro.kcal'|trans }}</small>
                         </div>
                     </div>
                     <div class="col-6 col-sm-3">
                         <div class="bg-danger bg-opacity-10 rounded p-2">
-                            <div class="fw-bold fs-5">{{ n.protein|format_number({fraction_digit: 1}) }}g</div>
+                            <div class="fw-bold fs-5">{{ n.protein is null ? '—' : n.protein|format_number({fraction_digit: 1}) ~ 'g' }}</div>
                             <small class="text-muted">{{ 'macro.protein'|trans }}</small>
                         </div>
                     </div>
                     <div class="col-6 col-sm-3">
                         <div class="bg-primary bg-opacity-10 rounded p-2">
-                            <div class="fw-bold fs-5">{{ n.carbohydrates|format_number({fraction_digit: 1}) }}g</div>
+                            <div class="fw-bold fs-5">{{ n.carbohydrates is null ? '—' : n.carbohydrates|format_number({fraction_digit: 1}) ~ 'g' }}</div>
                             <small class="text-muted">{{ 'macro.carbs'|trans }}</small>
                         </div>
                     </div>
                     <div class="col-6 col-sm-3">
                         <div class="bg-info bg-opacity-10 rounded p-2">
-                            <div class="fw-bold fs-5">{{ n.fat|format_number({fraction_digit: 1}) }}g</div>
+                            <div class="fw-bold fs-5">{{ n.fat is null ? '—' : n.fat|format_number({fraction_digit: 1}) ~ 'g' }}</div>
                             <small class="text-muted">{{ 'macro.fat'|trans }}</small>
                         </div>
                     </div>

@@ -241,6 +241,62 @@ final class MealHistoryTest extends WebTestCase
      * past/future outcome at any real-world run time. (Etc zones invert the
      * sign: Etc/GMT-9 means UTC+9.)
      */
+    /**
+     * A nutrient the AI couldn't estimate is stored as null and must never read as 0
+     * (meals.md: "no estimate"). The headline tiles, the history row and the dashboard's
+     * meal row used to pass null to format_number, which printed "0" and raised PHP's
+     * null-to-number deprecation; they show a dash now, with no unit after it.
+     */
+    public function testAnUnestimatedMacroShowsADashNotZero(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->truncateAll($em);
+
+        $zone = $this->zoneWithLocalNoon();
+        $user = $this->seedUser($em, 'unknown-macros@test.local', $zone);
+        $meal = new MealEntry();
+        $meal->setUser($user);
+        $meal->setMealType(MealType::Breakfast);
+        $meal->setLoggedAt((new \DateTimeImmutable('now', new \DateTimeZone($zone)))->setTime(8, 30));
+        $meal->setAiDescription('Mystery porridge');
+        // Protein and fat absent: fromArray stores them as null.
+        $meal->setNutritionData(NutritionData::fromArray([
+            'calories' => 430,
+            'carbohydrates' => 60,
+            'confidenceScore' => 0.6,
+        ]));
+        $em->persist($meal);
+        $em->flush();
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/meal/' . $meal->getId());
+        $this->assertResponseIsSuccessful();
+        $tiles = $crawler->filter('.row.g-2.text-center .fw-bold.fs-5')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertCount(4, $tiles);
+        self::assertSame('430', $tiles[0]);
+        self::assertSame('—', $tiles[1], 'unknown protein');
+        self::assertStringEndsWith('g', $tiles[2]);
+        self::assertSame('—', $tiles[3], 'unknown fat');
+
+        $crawler = $client->request('GET', '/meal/history');
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('.list-group-item')->first()->text();
+        self::assertStringContainsString('Mystery porridge', $row);
+        self::assertMatchesRegularExpression('/P\s+—\s+·/u', $row, 'unknown protein in history');
+        self::assertMatchesRegularExpression('/F\s+—/u', $row, 'unknown fat in history');
+        self::assertDoesNotMatchRegularExpression('/\b[PF]\s+0g/', $row);
+
+        $crawler = $client->request('GET', '/');
+        $this->assertResponseIsSuccessful();
+        $values = $crawler->filter('.mt-2.d-flex.gap-3 strong')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertSame(['430', '—'], $values, 'dashboard meal row: calories, unknown protein');
+    }
+
     private function zoneWithLocalNoon(): string
     {
         $utcHour = (int) (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('G');
