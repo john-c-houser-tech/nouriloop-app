@@ -96,6 +96,15 @@ same PR as any change to the behavior it describes.
   boots"; "Protect dev" requires a PR and "Unit tests + lint" (added 2026-11-09, so a PR that
   fails the Symfony line check or the unit suite can't merge into `dev`). The browser and
   self-host checks are enforced at the `dev` → `main` PR.
+  - **cs-check is PHP_CodeSniffer 4 (since 2026-12-21, from 3.13).** 4.0 changed the exit
+    codes to bit flags: 0 when nothing is left to report, 1 = auto-fixable issues remain,
+    2 = issues that aren't auto-fixable remain (a line-length warning is one), so 3 = both,
+    and 16 = processing error (bad flag, missing path or standard); phpcbf adds 4 when a fix
+    fails. Checked at the upgrade with a probe file each: a line-length warning alone, a
+    trailing-space error and a non-PascalCase class all make `composer cs-check` exit
+    non-zero, so CI still fails on warnings. `composer cs-fix` (phpcbf) now exits 0 when it
+    fixed everything, where 3.x exited 1. The ruleset (`PSR12` plus one line-length exclusion) needed no change: none of
+    4.0's removed sniffs or renamed error codes appear in it, and the codebase was clean.
 - **Dependency security (Dependabot + scheduled audit, added 2026-07-03):** the repo's
   GitHub security **alerts** were already enabled; **`.github/dependabot.yml`** turns them
   into weekly update **PRs** (composer + github-actions ecosystems; routine minor/patch
