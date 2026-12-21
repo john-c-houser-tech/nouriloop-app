@@ -154,11 +154,13 @@ same PR as any change to the behavior it describes.
   log page's drop-zone preview JS dead; same trap as the register timezone field).
 - **A nutrient Claude couldn't put a number on is no estimate (2026-10-06).** A
   non-numeric value in the reply (`"~20"`, `"unknown"`) maps to **null** — hidden in the
-  meal page's nutrient table, a dash (`—`, no unit) in its four headline tiles, the history
-  row and the dashboard's meal row, skipped by goals and averages — not 0.0. (Until
-  2026-12-21 those last three passed null to `format_number`, which printed "0" and raised
-  PHP's null-to-number deprecation; pinned by
-  `MealHistoryTest::testAnUnestimatedMacroShowsADashNotZero`.) Meals used to store 0.0 (a real
+  meal page's nutrient table, a dash in its four headline tiles, the history row and the
+  dashboard's meal row (no "g" after it; calories keep their "kcal"), skipped by goals and
+  averages — not 0.0. (Until 2026-12-21 those three passed null to `format_number`, which
+  printed "0", "0g" or "0.0g" and raised PHP's null-to-number deprecation; pinned by
+  `MealHistoryTest::testAnUnestimatedMacroShowsADashNotZero`.) ⚠️ Still shown as 0: the
+  clarify page's tiles and portion scaling, the favorites list and the recipe confirm page,
+  which use `|default(0)`. Meals used to store 0.0 (a real
   "0.0 g" row that dragged goal averages down) while recipe imports already used null;
   the meal side was brought in line. Pinned by `FoodAnalysisServiceTest`. The rule
   can't drift again because the reply is read in **one** place for every analysis:

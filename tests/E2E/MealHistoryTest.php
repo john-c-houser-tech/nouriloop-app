@@ -236,16 +236,10 @@ final class MealHistoryTest extends WebTestCase
     }
 
     /**
-     * An Etc/GMT* zone whose local wall-clock is currently ~noon, so tests can
-     * seed morning meals and submit morning/evening times with a deterministic
-     * past/future outcome at any real-world run time. (Etc zones invert the
-     * sign: Etc/GMT-9 means UTC+9.)
-     */
-    /**
      * A nutrient the AI couldn't estimate is stored as null and must never read as 0
      * (meals.md: "no estimate"). The headline tiles, the history row and the dashboard's
-     * meal row used to pass null to format_number, which printed "0" and raised PHP's
-     * null-to-number deprecation; they show a dash now, with no unit after it.
+     * meal row used to pass null to format_number, which printed "0", "0g" or "0.0g" and
+     * raised PHP's null-to-number deprecation; they show a dash now, with no "g" after it.
      */
     public function testAnUnestimatedMacroShowsADashNotZero(): void
     {
@@ -278,7 +272,7 @@ final class MealHistoryTest extends WebTestCase
         self::assertCount(4, $tiles);
         self::assertSame('430', $tiles[0]);
         self::assertSame('—', $tiles[1], 'unknown protein');
-        self::assertStringEndsWith('g', $tiles[2]);
+        self::assertSame('60.0g', $tiles[2], 'a real value reads as before');
         self::assertSame('—', $tiles[3], 'unknown fat');
 
         $crawler = $client->request('GET', '/meal/history');
@@ -297,6 +291,12 @@ final class MealHistoryTest extends WebTestCase
         self::assertSame(['430', '—'], $values, 'dashboard meal row: calories, unknown protein');
     }
 
+    /**
+     * An Etc/GMT* zone whose local wall-clock is currently ~noon, so tests can
+     * seed morning meals and submit morning/evening times with a deterministic
+     * past/future outcome at any real-world run time. (Etc zones invert the
+     * sign: Etc/GMT-9 means UTC+9.)
+     */
     private function zoneWithLocalNoon(): string
     {
         $utcHour = (int) (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('G');
