@@ -65,7 +65,7 @@ final class NotificationCenterTest extends WebTestCase
         $client->request('GET', '/notifications');
         self::assertResponseIsSuccessful();
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'read@test.local']);
         self::assertSame(0, $repo->countUnread($reloaded));
 
@@ -110,7 +110,7 @@ final class NotificationCenterTest extends WebTestCase
         $client->request('GET', '/notifications/' . $id . '/go');
         self::assertResponseRedirects('/supplements');
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(Notification::class)->find($id);
         self::assertTrue($reloaded->isRead(), 'clicking through should mark that item read');
     }

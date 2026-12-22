@@ -47,7 +47,7 @@ final class RegistrationEmailWarningTest extends WebTestCase
             'grandma@gmial.com',
             $client->getCrawler()->filter('input[name="email_warning_ack"]')->attr('value'),
         );
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'grandma@gmial.com']));
 
         // The user insists — an unchanged resubmit (ack riding along in the
@@ -59,7 +59,7 @@ final class RegistrationEmailWarningTest extends WebTestCase
             'registration_form[email]' => 'grandma@gmial.com',
         ]);
         $this->assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNotNull($em->getRepository(User::class)->findOneBy(['email' => 'grandma@gmial.com']));
     }
 
@@ -83,7 +83,7 @@ final class RegistrationEmailWarningTest extends WebTestCase
         ]);
         $this->assertResponseIsSuccessful();
         self::assertStringContainsString("couldn't find a mail server", $client->getCrawler()->html());
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame(0, count($em->getRepository(User::class)->findAll()), 'no account until acknowledged');
     }
 
@@ -98,7 +98,7 @@ final class RegistrationEmailWarningTest extends WebTestCase
             'registration_form[email]' => 'fine@gmail.com',
         ]);
         $this->assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNotNull($em->getRepository(User::class)->findOneBy(['email' => 'fine@gmail.com']));
     }
 }

@@ -45,7 +45,7 @@ final class TimezoneQuickSetTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'berlin@test.local']);
         self::assertSame('Europe/Berlin', $user->getTimezone());
         self::assertSame(UnitSystem::Metric, $user->getUnitSystem(), 'units derive from the real zone');
@@ -67,7 +67,7 @@ final class TimezoneQuickSetTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects('/');
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'nojs@test.local']);
         self::assertSame(User::DEFAULT_TIMEZONE, $user->getTimezone());
     }
@@ -117,7 +117,7 @@ final class TimezoneQuickSetTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects();
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'quick@test.local']);
         self::assertSame('Europe/Madrid', $reloaded->getTimezone());
     }
@@ -160,7 +160,7 @@ final class TimezoneQuickSetTest extends WebTestCase
             'timezone' => 'America/Los_Angeles',
         ]);
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(NutritionGoal::class)->find($goalId);
         $rescheduled = $reloaded->getNextRunAt();
         self::assertNotNull($rescheduled);
@@ -193,7 +193,7 @@ final class TimezoneQuickSetTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects();
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'invalid@test.local']);
         self::assertSame('America/New_York', $reloaded->getTimezone(), 'junk zones are ignored');
     }
@@ -212,7 +212,7 @@ final class TimezoneQuickSetTest extends WebTestCase
         ]);
 
         $this->assertResponseRedirects();
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'csrf@test.local']);
         self::assertSame('America/New_York', $reloaded->getTimezone(), 'a forged token changes nothing');
     }

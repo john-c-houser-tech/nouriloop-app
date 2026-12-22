@@ -40,7 +40,7 @@ not medical advice or diagnosis.
 
 ## Running it locally
 
-You need PHP 8.2 or newer with the `intl` and `imagick` extensions, Composer, MariaDB, and
+You need PHP 8.4 or newer with the `intl` and `imagick` extensions, Composer, MariaDB, and
 a mail catcher such as Mailpit on `127.0.0.1:1025`.
 
 ```bash
@@ -60,7 +60,7 @@ Tests: `vendor/bin/phpunit` (unit and functional) and
 
 ## Built with
 
-- Symfony 7.4 on PHP, Doctrine ORM, Twig, Bootstrap 5
+- Symfony 8.2 on PHP, Doctrine ORM, Twig, Bootstrap 5
 - MariaDB
 - Claude (Anthropic) for photo analysis, goal coaching and the help assistant, or any
   OpenAI-compatible service

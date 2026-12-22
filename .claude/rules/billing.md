@@ -183,6 +183,20 @@ built: hosted **Checkout** + **Billing Portal**, a signature-verified **webhook*
 **pricing page**, per-feature **gating** on existing services, and a **7-day trial** for new
 subscribers. SDK: **`stripe/stripe-php`** (raw, no Symfony bundle), one shared
 `Stripe\StripeClient` configured from `STRIPE_SECRET_KEY` in `services.yaml`.
+- **SDK version (2026-12-21): stripe-php 24**, from 20.3. The SDK pins an API version,
+  which moves in minors as well as majors (20.3 pinned `2026-06-24.dahlia`, 24 pins
+  `2026-12-16.endive`; the breaking API release between them is `2026-09-30.endive`, in
+  22.0), and the pinned version shapes
+  what the app's own calls get back (`subscriptions->retrieve`, the checkout sessions).
+  ⚠️ **Webhook payloads keep the webhook endpoint's own API version**, set in the Stripe
+  dashboard, so the two can differ; the sync code reads both shapes on purpose
+  (`current_period_end` with an items fallback, `cancel_at` or `cancel_at_period_end`, an
+  invoice's subscription at the top level or under `parent.subscription_details`). None of
+  the breaking changes in 21–24 touch a call the app makes: the removed Checkout
+  `payment_method_types` param isn't used, nothing serializes SDK objects or sets a global
+  `Stripe::setAccountId()`, and the client is built from the key alone. The `v1` namespace
+  (`$stripe->v1->customers`) is new in 24; the old accessors still work and are due to be
+  deprecated in the next major.
 
 > **Live in production (as of the v1.0.0 launch).** The Stripe dashboard is configured
 > (products + prices + Billing Portal + webhook endpoint) and the **real `STRIPE_*` values
@@ -254,8 +268,11 @@ subscribers. SDK: **`stripe/stripe-php`** (raw, no Symfony bundle), one shared
 - **ToS:** a "Subscription and billing" section (tiers/pricing via `subscription_price()`,
   monthly auto-renewal, 7-day trial, refunds, cancellation, 30-day price-change notice) is in `templates/privacy/terms.html.twig`.
 - Covered by `tests/Service/SubscriptionServiceStripeTest` (price→tier + sync mapping),
-  `tests/Twig/SubscriptionExtensionTest`, and `tests/E2E/SubscriptionPagesTest` (public
-  pricing renders, webhook rejects a forged signature). **No browser E2E for the paid flow** —
+  `tests/Twig/SubscriptionExtensionTest`, `tests/E2E/SubscriptionPagesTest` (public
+  pricing renders, webhook rejects a forged signature) and `tests/E2E/SubscriptionEndDateTest`
+  (signed subscription events, and since 2026-12-21 a signed `invoice.payment_failed` in the
+  current `parent.subscription_details` shape: past due, or ignored for a replaced
+  subscription). **No browser E2E for the paid flow** —
   exercise Checkout manually with the Stripe CLI (`stripe listen --forward-to
   localhost:8000/webhook/stripe`, `stripe trigger …`) + test card `4242…`.
 

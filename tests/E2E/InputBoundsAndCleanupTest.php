@@ -49,7 +49,7 @@ final class InputBoundsAndCleanupTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/supplements');
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame(1.0, $em->getRepository(Supplement::class)->find($id)?->getServingsPerDay());
     }
 
@@ -72,7 +72,7 @@ final class InputBoundsAndCleanupTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects(sprintf('/meal/%d', $id));
-        $em->clear();
+        $em = $this->freshEm();
         $favorite = $em->getRepository(Favorite::class)->findOneBy([]);
         self::assertNotNull($favorite);
         self::assertSame(200, mb_strlen($favorite->getName()));

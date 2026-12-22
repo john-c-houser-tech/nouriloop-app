@@ -164,7 +164,7 @@ final class SymfonyLineCheckTest extends TestCase
         [$code, $out] = $this->runCheck($this->dir);
 
         self::assertSame(2, $code, $out);
-        self::assertStringContainsString('must look like "7.4.*"', $out);
+        self::assertStringContainsString('must look like "8.2.*"', $out);
     }
 
     /**

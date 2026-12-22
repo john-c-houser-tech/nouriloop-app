@@ -57,7 +57,7 @@ final class ToneSettingsTest extends WebTestCase
 
         self::assertResponseRedirects('/settings/tone');
 
-        $em->clear();
+        $em = $this->freshEm();
         $saved = $em->getRepository(User::class)->findOneBy(['email' => 'tone@test.local']);
         self::assertSame(5, $saved->getToneHumor());
         self::assertSame(1, $saved->getToneWarmth());
@@ -82,7 +82,7 @@ final class ToneSettingsTest extends WebTestCase
             'tone_education' => '3',
         ]);
 
-        $em->clear();
+        $em = $this->freshEm();
         $saved = $em->getRepository(User::class)->findOneBy(['email' => 'tone@test.local']);
         self::assertSame(5, $saved->getToneHumor());
         self::assertSame(1, $saved->getToneWarmth());

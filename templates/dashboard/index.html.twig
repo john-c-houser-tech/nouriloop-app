@@ -269,8 +269,8 @@
                     </div>
                     {% if meal.nutritionData %}
                     <div class="mt-2 d-flex gap-3">
-                        <small><strong>{{ meal.nutritionData.calories|format_number({fraction_digit: 0}) }}</strong> kcal</small>
-                        <small><strong>{{ meal.nutritionData.protein|format_number({fraction_digit: 1}) }}g</strong> {{ 'dashboard.meals.protein'|trans }}</small>
+                        <small><strong>{{ meal.nutritionData.calories is null ? '—' : meal.nutritionData.calories|format_number({fraction_digit: 0}) }}</strong> kcal</small>
+                        <small><strong>{{ meal.nutritionData.protein is null ? '—' : meal.nutritionData.protein|format_number({fraction_digit: 1}) ~ 'g' }}</strong> {{ 'dashboard.meals.protein'|trans }}</small>
                     </div>
                     {% endif %}
                 </div>

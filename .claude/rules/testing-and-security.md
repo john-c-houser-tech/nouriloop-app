@@ -25,6 +25,17 @@ same PR as any change to the behavior it describes.
   health-metric CSV import, trends, symptoms, goal setup (chat→confirm), settings,
   API-token ingestion, and admin access control. `tests/E2E/E2ETestCase` truncates + seeds
   a per-test user and clears cookies between tests (Panther reuses one browser).
+  - ⚠️ **Set `ANTHROPIC_API_KEY` to any value before a local run**
+    (`ANTHROPIC_API_KEY=ci-test-key vendor/bin/phpunit -c phpunit.e2e.xml.dist`). Claude
+    is mocked in `test`, but the container still reads the variable and neither `.env`
+    nor `.env.test` defines it. Without it every test that boots the container fails with
+    "Environment variable not found", and the half-finished runs then cascade into
+    database lock timeouts that look like a different problem. CI sets it in the workflow.
+  - ⚠️ **One browser-suite run at a time per machine.** Every checkout and worktree
+    shares the `nutrition_test` database, Panther's port 9080 and chromedriver's 9515, and
+    each run truncates and reseeds the tables, so two at once fail with lock wait timeouts
+    and "element not found" (2026-12-21: a review's run and a fix's run broke each other
+    twice). Check with `pgrep -af "phpunit -c phpunit.e2e"` first.
   - The suite **also** holds a few **in-process `WebTestCase`** tests (not Panther —
     KernelBrowser/CommandTester) that need the **real DB** but no browser, kept here so
     they run in the DB-having e2e job and stay out of the DB-less unit job:
@@ -38,13 +49,31 @@ same PR as any change to the behavior it describes.
     — incl. effective-tier where a comped-Loop+/stored-Free user files under Loop+ —
     filters survive a page boundary, and a dropdown row action still round-trips). They
     reuse `tests/E2E/DbResetTrait` for the schema reset.
+  - ⚠️ **Two Symfony 8.2 test-client changes (2026-12-21) bite these tests.**
+    1. **An EntityManager fetched before a request goes partly stale after it.** The
+       client boots a new kernel before each request after the first (that isn't new),
+       and since 8.2 a repository from the old manager is bound to a third manager, so the
+       old manager's `clear()` doesn't reach it: a second read of an entity returns the
+       object as it was, and changes to an entity loaded through it aren't flushed. The
+       old manager's DQL, raw SQL and `persist()` of new entities still reach the database.
+       Rule: after a request, fetch the manager again with `DbResetTrait::freshEm()` (the
+       current kernel's manager, cleared) before reading or writing. Every
+       `$em->clear()` in the in-process tests became `$em = $this->freshEm()` at the
+       upgrade: 17 tests in 9 files had failed, and about 35 more passed only because
+       they read each entity once.
+    2. **The mailer assertions (`assertEmailCount`, `getMailerMessage`) cover every email
+       the client has sent**, not just the last request's, because the mailer's message
+       logger is now kept across kernel restarts (`kernel.test_state`). A new
+       `createClient()` starts the count again. Count cumulatively, and take the newest
+       message on purpose (`getMailerMessage($n)` or the last of `getMailerMessages()`),
+       since `getMailerMessage()` alone returns the first.
 - **Config tests** (`tests/Config/`): plain `TestCase`s that assert an invariant of the
   project's own config files that no runtime test can reach. `MonologHandlerPathsTest` parses
   the YAML, because the container under test is `test` and the config that matters is
   `prod`: no two handlers in an env block may share a `path` (see **Logging (prod)**).
   `SymfonyLineCheckTest` covers `composer.json` and `composer.lock`: the line check script,
-  and a `conflict` entry for every indirect Symfony component (see the Symfony 7.4 note
-  under **Dependency security**).
+  and a `conflict` entry for every indirect Symfony component (see the Symfony release-line
+  note under **Dependency security**).
 - **Dedicated test DB `nutrition_test`:** the `when@test` block in
   `config/packages/doctrine.yaml` appends `_test`, so `.env.test.local`'s `DATABASE_URL`
   keeps base name `nutrition`.
@@ -67,6 +96,15 @@ same PR as any change to the behavior it describes.
   boots"; "Protect dev" requires a PR and "Unit tests + lint" (added 2026-11-09, so a PR that
   fails the Symfony line check or the unit suite can't merge into `dev`). The browser and
   self-host checks are enforced at the `dev` → `main` PR.
+  - **cs-check is PHP_CodeSniffer 4 (since 2026-12-21, from 3.13).** 4.0 changed the exit
+    codes to bit flags: 0 when nothing is left to report, 1 = auto-fixable issues remain,
+    2 = issues that aren't auto-fixable remain (a line-length warning is one), so 3 = both,
+    and 16 = processing error (bad flag, missing path or standard); phpcbf adds 4 when a fix
+    fails. Checked at the upgrade with a probe file each: a line-length warning alone, a
+    trailing-space error and a non-PascalCase class all make `composer cs-check` exit
+    non-zero, so CI still fails on warnings. `composer cs-fix` (phpcbf) now exits 0 when it
+    fixed everything, where 3.x exited 1. The ruleset (`PSR12` plus one line-length exclusion) needed no change: none of
+    4.0's removed sniffs or renamed error codes appear in it, and the codebase was clean.
 - **Dependency security (Dependabot + scheduled audit, added 2026-07-03):** the repo's
   GitHub security **alerts** were already enabled; **`.github/dependabot.yml`** turns them
   into weekly update **PRs** (composer + github-actions ecosystems; routine minor/patch
@@ -114,28 +152,48 @@ same PR as any change to the behavior it describes.
        locally first; treat as a small project, not a rubber stamp.
     5. Merge in any order; if a PR falls behind after another merges, comment
        `@dependabot rebase` on it.
-  - ⚠️ **Symfony stays on one release line: 7.4 LTS (John, 2026-11-09).** Dependabot doesn't
-    apply Flex's `extra.symfony.require`, so its grouped bump 24f2559 moved 14 indirect
-    components to 8.1. A local `composer update` then refused to resolve them, which nearly
-    blocked the 2026-11-09 security update (#33 had to run with
-    `SYMFONY_REQUIRE='7.4.*|8.1.*'`). The mix was settled back on 7.4 in the follow-up PR
-    (#34), with two guards:
-    1. **`conflict` entries in `composer.json`** (`">=8.0"`) for every framework component
-       that isn't a direct `7.4.*` requirement. Composer itself then can't resolve one to
-       8.x, with or without Flex, so Dependabot can't either. A dry run without plugins
-       moved 20 Symfony packages to 8.x without them, and none with them.
-       `SymfonyLineCheckTest` fails when an indirect component in the lock has no entry.
-    2. **`scripts/check-symfony-line.php`**, the first step of CI's `unit` job: fails when any
-       framework component in `composer.lock` is off the line. This is the backstop.
-    Close a Dependabot PR that bumps a direct requirement to another line (`@dependabot
-    ignore this major version` keeps it from coming back). If a grouped PR goes red on the
-    check, don't throw away its other bumps: redo the group locally with `composer update`
-    (Flex applies the line) and add a `conflict` entry for whatever drifted. Moving to the
-    next LTS is a planned upgrade: change `extra.symfony.require`, the `7.4.*` requirements
-    and the `conflict` entries together; the tests read the line from `composer.json`. A
-    Symfony package with its own version numbers goes on the script's skip list, which
-    `SymfonyLineCheckTest` reads from the script. The test also fails when a direct Symfony
-    requirement is loosened off the line (e.g. `^7.4|^8.0`).
+  - ⚠️ **Symfony stays on one release line: 8.2 since 2026-12-21** (7.4 LTS from
+    2026-11-09 until then). Dependabot doesn't apply Flex's `extra.symfony.require`, so its
+    grouped bump 24f2559 moved 14 indirect components to 8.1. A local `composer update`
+    then refused to resolve them, which nearly blocked the 2026-11-09 security update (#33
+    had to run with `SYMFONY_REQUIRE='7.4.*|8.1.*'`). The mix was settled back on 7.4 in
+    the follow-up PR (#34), with two guards, both still in place:
+    1. **`conflict` entries in `composer.json`** (`">=9.0"` now, `">=8.0"` on 7.4) for
+       every framework component that isn't a direct `8.2.*` requirement. Composer itself
+       then can't resolve one onto the next major, with or without Flex, so Dependabot
+       can't either. A dry run without plugins moved 20 Symfony packages to 8.x without
+       them, and none with them. `SymfonyLineCheckTest` fails when an indirect component
+       in the lock has no entry.
+    2. **`scripts/check-symfony-line.php`**, the first step of CI's `unit` job: fails when
+       any framework component in `composer.lock` is off the line. This is the backstop.
+    ⚠️ **The line no longer waits for a long-term-support release.** John's rule
+    (2026-12-21): dependencies stay on their newest major, and one is held back only while
+    the next is incompatible with another dependency, written down with which one. So a
+    Dependabot PR that moves a direct Symfony requirement to a new line (8.3 arrives as
+    part of the grouped minor/patch PR, 9.0 as one PR per component) is the signal to
+    move the whole line, not to ignore it: close it and redo the upgrade locally,
+    changing `extra.symfony.require`, every `8.2.*` requirement and the `conflict`
+    entries together (the tests read the line from `composer.json`). 8.2 isn't
+    long-term support: its maintenance ends in July 2027, so 8.3 (May 2027) is due by
+    then. If a grouped PR goes red on the check for some other reason, don't throw away
+    its other bumps: redo the group locally with `composer update` (Flex applies the
+    line) and add a `conflict` entry for whatever drifted. A Symfony package with its own
+    version numbers goes on the script's skip list, which `SymfonyLineCheckTest` reads
+    from the script. The test also fails when a direct Symfony requirement is loosened
+    off the line (e.g. `^8.2|^9.0`).
+    - **What the 8.2 upgrade changed in code:** `UserChecker::checkPostAuth` takes the
+      optional `?TokenInterface $token` Symfony 8 adds, and `User`'s empty
+      `eraseCredentials()` is gone because `UserInterface` no longer declares it. PHP's
+      floor rose to 8.4 (production, CI and the Docker image were already on it). The
+      Flex recipe updates for 8.2 weren't applied; they're optional and would be their
+      own change.
+    - ⚠️ **The 8.2 recipe for `symfony/security-csrf` adds
+      `config/packages/csrf_protection.yaml`, and it was deleted on purpose.** It makes
+      `authenticate`, `logout` and `switch_user` stateless in every environment, which
+      would add to `config/packages/csrf.yaml` rather than replace it, and switch the
+      `test` environment off the session tokens that file keeps there on purpose
+      (`auth-and-mail.md` ▸ Forms & CSRF). `symfony.lock` records the recipe as
+      installed, so Flex won't put the file back unless a recipe install is forced.
   - ⚠️ **An alert does not guarantee a PR — triage the alert list, not the PR list**
     (learned 2026-08-10, `squizlabs/php_codesniffer` CVE-2026-67434). Both repo toggles
     were on (`automated-security-fixes` `enabled`, `vulnerability-alerts` 204), the alert

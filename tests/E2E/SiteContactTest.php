@@ -98,7 +98,8 @@ final class SiteContactTest extends WebTestCase
 
         $this->post(['email' => 'pat@example.org', 'message' => 'One more']);
         $this->assertResponseRedirects(self::SITE . '/contact/problem/?reason=limited', 303);
-        $this->assertEmailCount(0);
+        // Since Symfony 8.2 the count is every email the client sent: the five, no sixth.
+        $this->assertEmailCount(5);
     }
 
     public function testAPostWithoutAFormTokenIsSentBackToTheProblemPage(): void

@@ -49,7 +49,7 @@ final class AccountDeletionTest extends WebTestCase
         $client->submit($form);
         $client->followRedirect();
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'grace@test.local']);
         self::assertNotNull($reloaded->getDeletionRequestedAt());
 
@@ -60,7 +60,7 @@ final class AccountDeletionTest extends WebTestCase
         $form = $crawler->filter('form[action$="/cancel-deletion"]')->form();
         $client->submit($form);
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'grace@test.local']);
         self::assertNull($reloaded->getDeletionRequestedAt());
 
@@ -98,7 +98,7 @@ final class AccountDeletionTest extends WebTestCase
         self::assertFileDoesNotExist($supplementFile);
         self::assertFileDoesNotExist($chartFile);
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertCount(0, $em->getRepository(MealEntry::class)->findAll());
         self::assertCount(0, $em->getRepository(Favorite::class)->findAll());
         self::assertCount(0, $em->getRepository(Supplement::class)->findAll());
@@ -126,7 +126,7 @@ final class AccountDeletionTest extends WebTestCase
         $service->purgeUser($user);
 
         self::assertFileDoesNotExist($mealFile);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'gone@test.local']));
     }
 
@@ -165,7 +165,7 @@ final class AccountDeletionTest extends WebTestCase
         self::assertFileDoesNotExist($supplementFile);
         self::assertFileDoesNotExist($chartFile);
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertNull($em->getRepository(User::class)->findOneBy(['email' => 'power@test.local']));
         self::assertCount(0, $em->getRepository(MealEntry::class)->findAll());
         self::assertCount(0, $em->getRepository(NutritionGoal::class)->findAll());

@@ -41,7 +41,7 @@ final class ProfileSettingsTest extends WebTestCase
         $this->assertResponseRedirects('/settings/profile');
         $this->assertEmailCount(0);
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($user->getId());
         self::assertSame('Renamed Person', $fresh->getDisplayName());
         self::assertSame('name@test.local', $fresh->getEmail());
@@ -76,7 +76,7 @@ final class ProfileSettingsTest extends WebTestCase
         self::assertStringContainsString('already in use', $client->getCrawler()->html());
         $this->assertEmailCount(0);
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('gated@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
     }
 
@@ -100,7 +100,7 @@ final class ProfileSettingsTest extends WebTestCase
         $message = $this->getMailerMessage();
         self::assertInstanceOf(Email::class, $message);
         self::assertSame('shiny-new@test.local', $message->getTo()[0]->getAddress());
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('old@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
 
         // Follow the signed link → change applies, address is verified, and the
@@ -108,12 +108,14 @@ final class ProfileSettingsTest extends WebTestCase
         $confirmUrl = $this->extractLink((string) $message->getHtmlBody());
         $client->request('GET', $confirmUrl);
         $this->assertResponseRedirects('/settings/profile');
-        $this->assertEmailCount(1);
-        $notice = $this->getMailerMessage();
+        // Since Symfony 8.2 the mailer assertions count every email the client sent, so
+        // the notice is the second one.
+        $this->assertEmailCount(2);
+        $notice = $this->getMailerMessage(1);
         self::assertInstanceOf(Email::class, $notice);
         self::assertSame('old@test.local', $notice->getTo()[0]->getAddress());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(User::class)->find($user->getId());
         self::assertSame('shiny-new@test.local', $fresh->getEmail());
         self::assertNotNull($fresh->getEmailVerifiedAt(), 'clicking the link IS inbox proof for the new address');
@@ -152,7 +154,7 @@ final class ProfileSettingsTest extends WebTestCase
         $this->assertResponseRedirects('/settings/profile');
         self::assertStringContainsString('different account', $client->followRedirect()->html());
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('victim@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
     }
 
@@ -177,7 +179,7 @@ final class ProfileSettingsTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422);
         $this->assertEmailCount(0);
 
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('short@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
     }
 
@@ -211,7 +213,7 @@ final class ProfileSettingsTest extends WebTestCase
             "couldn't send the confirmation email",
             $client->followRedirect()->html(),
         );
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('transport@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
     }
 
@@ -230,8 +232,11 @@ final class ProfileSettingsTest extends WebTestCase
                 'profile_form[email]' => $to,
                 'profile_form[current_password]' => 'password123',
             ]));
-            $message = $this->getMailerMessage();
+            // The newest email: since Symfony 8.2 the client keeps every email it sent.
+            $messages = $this->getMailerMessages();
+            $message = end($messages);
             self::assertInstanceOf(Email::class, $message);
+            self::assertSame($to, $message->getTo()[0]->getAddress());
 
             return $this->extractLink((string) $message->getHtmlBody());
         };
@@ -240,7 +245,7 @@ final class ProfileSettingsTest extends WebTestCase
 
         // Consuming the fresh link lands the change…
         $client->request('GET', $freshLink);
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('second-try@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
 
         // …which kills the superseded one: links are bound to the address they
@@ -249,7 +254,7 @@ final class ProfileSettingsTest extends WebTestCase
         $client->request('GET', $staleLink);
         $this->assertResponseRedirects('/settings/profile');
         self::assertStringContainsString('invalid or has expired', $client->followRedirect()->html());
-        $em->clear();
+        $em = $this->freshEm();
         self::assertSame('second-try@test.local', $em->getRepository(User::class)->find($user->getId())->getEmail());
     }
 

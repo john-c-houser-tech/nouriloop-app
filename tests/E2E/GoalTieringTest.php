@@ -50,7 +50,7 @@ final class GoalTieringTest extends WebTestCase
 
         $this->runCheckins();
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertFalse($goal->isActive(), 'exhausted Free goal must be paused');
         self::assertNull($goal->getNextRunAt(), 'paused goal must not stay scheduled');
@@ -89,7 +89,7 @@ final class GoalTieringTest extends WebTestCase
 
         $this->runCheckins();
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertTrue($goal->isActive());
         self::assertNotNull($goal->getNextRunAt(), 'goal must be rescheduled, not paused');
@@ -107,7 +107,7 @@ final class GoalTieringTest extends WebTestCase
 
         $this->runCheckins();
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertTrue($goal->isActive());
         self::assertNotNull($goal->getNextRunAt());
@@ -129,7 +129,7 @@ final class GoalTieringTest extends WebTestCase
 
         $this->runCheckins();
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertSame(GoalFrequency::Weekly, $goal->getFrequency(), 'daily must persist-migrate to weekly');
         self::assertNotNull($goal->getDayOfWeek());
@@ -152,7 +152,7 @@ final class GoalTieringTest extends WebTestCase
 
         $this->runCheckins();
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertSame(GoalFrequency::Daily, $goal->getFrequency());
         self::assertCount(0, $em->getRepository(Notification::class)->findAll(), 'no migration notice');
@@ -183,6 +183,7 @@ final class GoalTieringTest extends WebTestCase
         );
 
         // Upgrade (Loop comp) → the normal Resume button is back; resuming re-arms.
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->find($user->getId());
         $user->setCompTier(SubscriptionTier::Loop);
         $em->flush();
@@ -192,24 +193,26 @@ final class GoalTieringTest extends WebTestCase
 
         // Lapse the comp between page load and submit: the server-side guard must
         // block the resume (the cron would otherwise instantly re-pause + re-notify).
-        // Re-fetch — the client request reset the EM, detaching the prior instance.
+        // Re-fetch: each request boots a new kernel, so the EntityManager and user are fetched again.
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->find($user->getId());
         $user->setCompTier(null);
         $em->flush();
         $client->submit($form);
         $client->followRedirect();
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertFalse($goal->isActive(), 'a lapsed, exhausted user must not re-arm the goal');
 
         // Re-grant and resume for real.
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->find($user->getId());
         $user->setCompTier(SubscriptionTier::Loop);
         $em->flush();
         $crawler = $client->request('GET', '/goals/' . $goal->getId());
         $client->submit($crawler->filter('form[action$="/toggle"]')->form());
 
-        $em->clear();
+        $em = $this->freshEm();
         $goal = $em->getRepository(NutritionGoal::class)->find($goal->getId());
         self::assertTrue($goal->isActive(), 'an upgraded user resumes via the existing toggle');
         self::assertNotNull($goal->getNextRunAt(), 'resume re-arms the schedule');
@@ -300,7 +303,7 @@ final class GoalTieringTest extends WebTestCase
         self::assertSame(0, $crawler->filter('input[type="tel"]')->count());
 
         $client->submit($crawler->filter('button[type="submit"]')->form());
-        $em->clear();
+        $em = $this->freshEm();
         $free = $em->getRepository(User::class)->find($free->getId());
         self::assertSame('+15035551234', $free->getPhoneNumber(), 'an unrendered field must not clobber the phone');
 

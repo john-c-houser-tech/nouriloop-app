@@ -129,7 +129,7 @@ final class MealHistoryTest extends WebTestCase
         );
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $favorite = $em->getRepository(Favorite::class)->findOneBy([]);
         self::assertNotNull($favorite, 'a favorite was created from the stored meal');
         self::assertSame('Trusty lentils', $favorite->getName());
@@ -171,7 +171,7 @@ final class MealHistoryTest extends WebTestCase
         ]));
         $this->assertResponseRedirects('/meal/' . $meal->getId());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(MealType::Lunch, $fresh->getMealType());
         self::assertSame('actually ate this earlier', $fresh->getNotes());
@@ -206,7 +206,7 @@ final class MealHistoryTest extends WebTestCase
         $this->assertResponseStatusCodeSame(422, 'invalid form re-renders as 422');
         self::assertStringContainsString('That date and time is in the future.', $client->getCrawler()->html());
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame('08:30', $fresh->getLoggedAt()->format('H:i'), 'rejected edit changed nothing');
     }
@@ -229,10 +229,66 @@ final class MealHistoryTest extends WebTestCase
         ]);
         $this->assertResponseStatusCodeSame(404);
 
-        $em->clear();
+        $em = $this->freshEm();
         $fresh = $em->getRepository(MealEntry::class)->find($meal->getId());
         self::assertSame(MealType::Lunch, $fresh->getMealType());
         self::assertNull($fresh->getNotes());
+    }
+
+    /**
+     * A nutrient the AI couldn't estimate is stored as null and must never read as 0
+     * (meals.md: "no estimate"). The headline tiles, the history row and the dashboard's
+     * meal row used to pass null to format_number, which printed "0", "0g" or "0.0g" and
+     * raised PHP's null-to-number deprecation; they show a dash now, with no "g" after it.
+     */
+    public function testAnUnestimatedMacroShowsADashNotZero(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->truncateAll($em);
+
+        $zone = $this->zoneWithLocalNoon();
+        $user = $this->seedUser($em, 'unknown-macros@test.local', $zone);
+        $meal = new MealEntry();
+        $meal->setUser($user);
+        $meal->setMealType(MealType::Breakfast);
+        $meal->setLoggedAt((new \DateTimeImmutable('now', new \DateTimeZone($zone)))->setTime(8, 30));
+        $meal->setAiDescription('Mystery porridge');
+        // Protein and fat absent: fromArray stores them as null.
+        $meal->setNutritionData(NutritionData::fromArray([
+            'calories' => 430,
+            'carbohydrates' => 60,
+            'confidenceScore' => 0.6,
+        ]));
+        $em->persist($meal);
+        $em->flush();
+        $client->loginUser($user);
+
+        $crawler = $client->request('GET', '/meal/' . $meal->getId());
+        $this->assertResponseIsSuccessful();
+        $tiles = $crawler->filter('.row.g-2.text-center .fw-bold.fs-5')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertCount(4, $tiles);
+        self::assertSame('430', $tiles[0]);
+        self::assertSame('—', $tiles[1], 'unknown protein');
+        self::assertSame('60.0g', $tiles[2], 'a real value reads as before');
+        self::assertSame('—', $tiles[3], 'unknown fat');
+
+        $crawler = $client->request('GET', '/meal/history');
+        $this->assertResponseIsSuccessful();
+        $row = $crawler->filter('.list-group-item')->first()->text();
+        self::assertStringContainsString('Mystery porridge', $row);
+        self::assertMatchesRegularExpression('/P\s+—\s+·/u', $row, 'unknown protein in history');
+        self::assertMatchesRegularExpression('/F\s+—/u', $row, 'unknown fat in history');
+        self::assertDoesNotMatchRegularExpression('/\b[PF]\s+0g/', $row);
+
+        $crawler = $client->request('GET', '/');
+        $this->assertResponseIsSuccessful();
+        $values = $crawler->filter('.mt-2.d-flex.gap-3 strong')->each(
+            static fn ($node): string => trim($node->text()),
+        );
+        self::assertSame(['430', '—'], $values, 'dashboard meal row: calories, unknown protein');
     }
 
     /**

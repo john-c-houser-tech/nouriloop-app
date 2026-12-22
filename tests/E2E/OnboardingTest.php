@@ -71,7 +71,7 @@ final class OnboardingTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/');
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'done@test.local']);
         self::assertNotNull($reloaded->getOnboardingHealthAt());
         self::assertTrue($reloaded->allOnboardingStepsResolved());
@@ -103,7 +103,7 @@ final class OnboardingTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/connect-cgm');
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'connect@test.local']);
         self::assertNotNull($reloaded->getOnboardingHealthAt());
     }
@@ -129,7 +129,7 @@ final class OnboardingTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/');
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'notif@test.local']);
         self::assertTrue($reloaded->isNotifyNoMeals());
         self::assertNotNull($reloaded->getOnboardingNotificationsAt());
@@ -163,7 +163,7 @@ final class OnboardingTest extends WebTestCase
         $client->submit($form);
         self::assertResponseRedirects('/');
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'preset@test.local']);
         self::assertTrue($reloaded->isNotifyNoMeals(), 'the evening nudge is on');
         self::assertFalse($reloaded->isNotifyStaleMetrics());

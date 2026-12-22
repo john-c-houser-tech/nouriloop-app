@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /*
  * Fails when a Symfony framework component in composer.lock is off the line set in
- * composer.json's extra.symfony.require (e.g. "7.4.*").
+ * composer.json's extra.symfony.require (e.g. "8.2.*").
  *
  * Why: Flex applies that setting to a local `composer update`, but Dependabot doesn't.
  * In 24f2559 a grouped Dependabot bump moved 14 indirect components to 8.1, and the
@@ -51,7 +51,7 @@ $readJson = static function (string $path) use ($fail): array {
 $composer = $readJson($root . '/composer.json');
 $line = $composer['extra']['symfony']['require'] ?? null;
 if (!is_string($line) || preg_match('/^(\d+)\.(\d+)\.\*\z/', $line, $m) !== 1) {
-    $fail('composer.json extra.symfony.require must look like "7.4.*", found: ' . var_export($line, true));
+    $fail('composer.json extra.symfony.require must look like "8.2.*", found: ' . var_export($line, true));
 }
 $prefix = $m[1] . '.' . $m[2] . '.';
 

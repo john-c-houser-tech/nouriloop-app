@@ -74,11 +74,11 @@
                 </div>
                 {% if meal.nutritionData %}
                 <div class="text-end flex-shrink-0">
-                    <div class="fw-semibold">{{ meal.nutritionData.calories|format_number({fraction_digit: 0}) }} <small class="text-muted fw-normal">{{ 'macro.kcal'|trans }}</small></div>
+                    <div class="fw-semibold">{{ meal.nutritionData.calories is null ? '—' : meal.nutritionData.calories|format_number({fraction_digit: 0}) }} <small class="text-muted fw-normal">{{ 'macro.kcal'|trans }}</small></div>
                     <small class="text-muted">
-                        {{ 'macro.abbr_protein'|trans }} {{ meal.nutritionData.protein|format_number({fraction_digit: 0}) }}g
-                        · {{ 'macro.abbr_carbs'|trans }} {{ meal.nutritionData.carbohydrates|format_number({fraction_digit: 0}) }}g
-                        · {{ 'macro.abbr_fat'|trans }} {{ meal.nutritionData.fat|format_number({fraction_digit: 0}) }}g
+                        {{ 'macro.abbr_protein'|trans }} {{ meal.nutritionData.protein is null ? '—' : meal.nutritionData.protein|format_number({fraction_digit: 0}) ~ 'g' }}
+                        · {{ 'macro.abbr_carbs'|trans }} {{ meal.nutritionData.carbohydrates is null ? '—' : meal.nutritionData.carbohydrates|format_number({fraction_digit: 0}) ~ 'g' }}
+                        · {{ 'macro.abbr_fat'|trans }} {{ meal.nutritionData.fat is null ? '—' : meal.nutritionData.fat|format_number({fraction_digit: 0}) ~ 'g' }}
                     </small>
                 </div>
                 {% endif %}

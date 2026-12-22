@@ -42,7 +42,7 @@ final class BetaGrandfatheringTest extends WebTestCase
         $tester->execute([]);
         $tester->assertCommandIsSuccessful();
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloadedPlain = $em->getRepository(User::class)->findOneBy(['email' => 'a@test.local']);
         $reloadedComped = $em->getRepository(User::class)->findOneBy(['email' => 'b@test.local']);
 
@@ -74,7 +74,7 @@ final class BetaGrandfatheringTest extends WebTestCase
         $tester->execute(['--dry-run' => true]);
         $tester->assertCommandIsSuccessful();
 
-        $em->clear();
+        $em = $this->freshEm();
         $reloaded = $em->getRepository(User::class)->findOneBy(['email' => 'a@test.local']);
         self::assertNull($reloaded->getCompTier());
     }
@@ -91,7 +91,7 @@ final class BetaGrandfatheringTest extends WebTestCase
 
         $this->register($client, 'beta@test.local', $code->getCode());
 
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'beta@test.local']);
         self::assertNotNull($user);
         self::assertSame(SubscriptionTier::LoopPlus, $user->getCompTier());
@@ -134,7 +134,7 @@ final class BetaGrandfatheringTest extends WebTestCase
 
         $this->register($client, 'plain@test.local', $code->getCode());
 
-        $em->clear();
+        $em = $this->freshEm();
         $user = $em->getRepository(User::class)->findOneBy(['email' => 'plain@test.local']);
         self::assertNotNull($user);
         self::assertNull($user->getCompTier());
@@ -168,7 +168,7 @@ final class BetaGrandfatheringTest extends WebTestCase
 
         $this->assertResponseRedirects('/admin/users');
 
-        $em->clear();
+        $em = $this->freshEm();
         $codes = $em->getRepository(\App\Entity\InvitationCode::class)->findAll();
         self::assertCount(1, $codes);
         self::assertTrue($codes[0]->isBetaTester());

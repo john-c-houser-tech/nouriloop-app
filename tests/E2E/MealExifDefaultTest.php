@@ -107,7 +107,7 @@ final class MealExifDefaultTest extends WebTestCase
         ]);
 
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->clear();
+        $em = $this->freshEm();
         $meal = $em->getRepository(MealEntry::class)->findOneBy([]);
         self::assertNotNull($meal);
 
