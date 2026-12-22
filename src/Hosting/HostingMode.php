@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Hosting;
 
-use Symfony\Bundle\FrameworkBundle\Routing\Attribute\AsRoutingConditionService;
+use Symfony\Component\Routing\Attribute\AsRoutingConditionService;
 
 /**
  * Whether this instance is NouriLoop's hosted service or someone's self-hosted copy
