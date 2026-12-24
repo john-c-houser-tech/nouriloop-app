@@ -103,7 +103,7 @@ jobs:
           persist-credentials: false
 
       - name: Open or update the tracking issue
-        if: needs.composer-audit.outputs.summary != '' || needs.actions-audit.outputs.summary != ''
+        if: needs.composer-audit.outputs.summary != '' || needs.actions-audit.result == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
           AUDIT_SUMMARY: |
