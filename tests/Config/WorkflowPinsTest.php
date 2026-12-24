@@ -24,7 +24,7 @@ final class WorkflowPinsTest extends TestCase
                     continue;
                 }
                 self::assertMatchesRegularExpression(
-                    '/^[\w.\/-]+@[0-9a-f]{40} # v?\d+(\.\d+)*$/',
+                    '/^[\w.\/-]+@[0-9a-f]{40} # v?\d+\.\d+\.\d+$/',
                     $match[1],
                     sprintf('%s:%d', basename($file), $number + 1),
                 );
