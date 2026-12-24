@@ -5,6 +5,10 @@
 # package can't block a feature PR. On failure GitHub emails the workflow's
 # last committer — the fix is usually just merging Dependabot's PR.
 #
+# A second job looks up the GitHub Actions the workflows use in GitHub's advisory list,
+# because GitHub raises no security alert for an action pinned to a commit hash. See
+# .github/scripts/audit-actions.sh.
+#
 # That email looks like any other "Run failed" notice and is easy to clear away
 # with them, so a failure also opens an issue labelled `security-audit` (or
 # comments on the open one), and the next passing run closes it. See
@@ -57,13 +61,37 @@ jobs:
             echo "$delimiter"
           } >> "$GITHUB_OUTPUT"
 
+  actions-audit:
+    name: pinned GitHub Actions
+    runs-on: ubuntu-latest
+    outputs:
+      summary: ${{ steps.audit.outputs.summary }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look them up in GitHub's advisory list
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          summary=$(.github/scripts/audit-actions.sh) || status=$?
+          printf '%s\n' "$summary"
+          if [ "$status" -ne 0 ]; then
+            delimiter="summary_$(openssl rand -hex 8)"
+            printf 'summary<<%s\n%s\n%s\n' "$delimiter" "$summary" "$delimiter" >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
+
   # The issue token lives in its own job: nothing here but GitHub's checkout
   # and the script, so the third-party PHP setup action never holds it. Only
   # runs on the default branch touch the issue, so a manual run on another
   # branch can't close it while main is still failing.
   tracking-issue:
     name: tracking issue
-    needs: composer-audit
+    needs: [composer-audit, actions-audit]
     if: always() && github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     permissions:
@@ -75,16 +103,18 @@ jobs:
           persist-credentials: false
 
       - name: Open or update the tracking issue
-        if: needs.composer-audit.outputs.summary != ''
+        if: needs.composer-audit.outputs.summary != '' || needs.actions-audit.outputs.summary != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          AUDIT_SUMMARY: ${{ needs.composer-audit.outputs.summary }}
+          AUDIT_SUMMARY: |
+            ${{ needs.composer-audit.outputs.summary }}
+            ${{ needs.actions-audit.outputs.summary }}
         run: .github/scripts/audit-issue.sh open
 
       - name: Close the tracking issue
         # A hiccup closing the issue must not turn a passing audit red.
         continue-on-error: true
-        if: needs.composer-audit.result == 'success'
+        if: needs.composer-audit.result == 'success' && needs.actions-audit.result == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/audit-issue.sh close
