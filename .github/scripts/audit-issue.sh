@@ -9,7 +9,7 @@
 #   audit-issue.sh close   audit passed: close the open issue, if there is one
 #
 # Needs GH_TOKEN with `issues: write`, and the GITHUB_* variables Actions sets.
-# `open` reads the audit's summary from AUDIT_SUMMARY; it does not run composer,
+# `open` reads what the audits found from AUDIT_SUMMARY; it does not run composer,
 # so the job that holds the issue token runs no third-party code.
 
 set -euo pipefail
@@ -30,11 +30,11 @@ open_issues() {
 
 case "${1:-}" in
     open)
-        summary=${AUDIT_SUMMARY:-}
-        headline=$(printf '%s\n' "$summary" | grep -m1 '^Found' || true)
-        headline=${headline#Found }
-        headline=${headline%.}
-        headline=${headline:-composer audit did not pass}
+        summary=$(printf '%s\n' "${AUDIT_SUMMARY:-}" | sed '/^[[:space:]]*$/d')
+        # Each audit says what's wrong on lines starting "Found" or "Some".
+        headline=$(printf '%s\n' "$summary" | sed -n 's/^Found //p; s/^Some /some /p' | sed 's/[.:]$//' \
+            | paste -sd '|' | sed 's/|/, and /g')
+        headline=${headline:-an audit did not pass}
 
         body=$(mktemp)
         {
@@ -46,15 +46,17 @@ case "${1:-}" in
             echo
             echo "Full list of advisories: $RUN_URL"
             echo
-            echo 'Usual fix: `composer update` on a branch from `dev`, check that'
-            echo '`composer audit --locked` is clean, then release. This issue closes'
-            echo 'itself the next time the audit passes.'
+            echo 'Usual fix for a package: `composer update` on a branch from `dev`, check that'
+            echo '`composer audit --locked` is clean, then release. For a GitHub Action: change its'
+            echo 'commit hash and version in `.github/workflows/` to a fixed release, and check that'
+            echo '`.github/scripts/audit-actions.sh` is clean. This issue closes itself the next time'
+            echo 'the audit passes on `main`.'
             echo
             echo "$MARKER"
         } > "$body"
 
         gh label create "$LABEL" --color B60205 --force \
-            --description 'Weekly composer audit is failing'
+            --description 'The weekly Security audit is failing'
 
         number=$(open_issues | head -n 1)
         if [ -n "$number" ]; then

@@ -45,8 +45,8 @@ updates:
     # The workflows pin each action to a commit hash, with its version in a comment.
     # Dependabot updates both, for every release, so they come as one PR. GitHub raises no
     # security alert for an action pinned to a hash, so a fix for one arrives here like any
-    # other release, after the cooldown. If an action we use is reported compromised or
-    # vulnerable, change its pin by hand.
+    # other release, after the cooldown. The Monday security audit looks them up instead
+    # (.github/scripts/audit-actions.sh); if it finds one, change its pin by hand.
     groups:
       actions:
         applies-to: version-updates

@@ -132,8 +132,12 @@ same PR as any change to the behavior it describes.
     updates the hash and the comment together, in one grouped PR. Both ecosystems also have
     a 7-day `cooldown`: a release is proposed once it's a week old. Composer security
     updates don't wait. ⚠️ GitHub raises **no security alert for an action pinned to a
-    hash**, so a fix for one arrives as an ordinary weekly update, after the cooldown: if
-    an action we use is reported compromised or vulnerable, change its pin by hand.
+    hash**, so a fix for one arrives as an ordinary weekly update, after the cooldown. The
+    Monday security audit makes up for it: its `pinned GitHub Actions` job runs
+    `.github/scripts/audit-actions.sh`, which looks each action up in GitHub's advisory list
+    by the version in its comment, after checking that the hash is that version's. A hit
+    opens the same `security-audit` issue. Then change that pin by hand: the hash and the
+    comment. `tests/Config/AuditActionsScriptTest` covers the script.
   - **Moved to this repo (2026-10-20):** while `nouriloop-app` was a mirror of the private
     `nouriloop` repo (2026-10-11 → the 2026-10-19 Linode cutover), `dependabot.yml` was
     `export-ignore`d, its vulnerability alerts were off and `security-audit.yml` was disabled
