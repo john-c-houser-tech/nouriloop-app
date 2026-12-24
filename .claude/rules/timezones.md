@@ -42,7 +42,8 @@ future browser-side behavior must be inline JS.
   dismissed (localStorage, keyed by the suggested zone so traveling to a new
   zone re-asks). One click POSTs the browser zone to
   **`POST /settings/timezone/quick`** (`SettingsController::timezoneQuick`, CSRF
-  `timezone-quick`, IANA-whitelist-validated, same-origin redirect back with the
+  `timezone-quick`, IANA-whitelist-validated, same-origin redirect back (through
+  `App\Support\InternalPath`, as the notification links are) with the
   referer's query string preserved so stateful views like `/trends?days=90`
   aren't reset).
   ⚠️ The banner deliberately contains **no `<form>` and no `.alert` class** — it

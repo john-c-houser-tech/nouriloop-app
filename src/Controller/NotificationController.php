@@ -9,6 +9,7 @@ use App\Entity\User;
 use App\Enum\NotificationCategory;
 use App\Repository\NotificationRepository;
 use App\Repository\NutritionGoalRepository;
+use App\Support\InternalPath;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -80,17 +81,10 @@ class NotificationController extends AbstractController
         $em->flush();
 
         $linkPath = $notification->getLinkPath();
-        // Only follow an internal, app-generated relative path: it must start with a
-        // single "/" — NOT "//" or "/\" (both of which browsers treat as a
-        // protocol-relative absolute URL → off-site). Defence-in-depth: today linkPath
-        // always comes from UrlGenerator and can't take that shape, but the guard makes
-        // an open redirect impossible regardless.
-        if (
-            $linkPath === null
-            || !str_starts_with($linkPath, '/')
-            || str_starts_with($linkPath, '//')
-            || str_starts_with($linkPath, '/\\')
-        ) {
+        // Only follow an internal, app-generated relative path. Defence-in-depth: today
+        // linkPath always comes from UrlGenerator and can't point off-site, but the guard
+        // makes an open redirect impossible regardless.
+        if ($linkPath === null || !InternalPath::isSafe($linkPath)) {
             return $this->redirectToRoute('app_notifications');
         }
 
