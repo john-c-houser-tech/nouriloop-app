@@ -154,7 +154,7 @@ jobs:
         run: scripts/selfhost-init.sh localhost
 
       - name: Build and start (waits for health checks)
-        run: docker compose up -d --build --wait --wait-timeout 300
+        run: .github/scripts/selfhost-up.sh
 
       - name: Site answers over HTTPS; migrations applied; scheduler can run a job
         run: |
