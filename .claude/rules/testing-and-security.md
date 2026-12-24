@@ -107,8 +107,8 @@ same PR as any change to the behavior it describes.
     4.0's removed sniffs or renamed error codes appear in it, and the codebase was clean.
 - **Dependency security (Dependabot + scheduled audit, added 2026-07-03):** the repo's
   GitHub security **alerts** were already enabled; **`.github/dependabot.yml`** turns them
-  into weekly update **PRs** (composer + github-actions ecosystems; routine minor/patch
-  bumps grouped into one PR, security fixes always individual) that normal CI validates.
+  into weekly update **PRs** (composer + github-actions ecosystems; routine composer
+  minor/patch bumps in one PR, actions in another, security fixes always individual) that normal CI validates.
   A separate scheduled workflow (**`.github/workflows/security-audit.yml`**, Mondays +
   `workflow_dispatch`) runs **`composer audit --locked`** against `main` — deliberately
   **not** a PR gate, so a brand-new advisory in an unrelated package can't block a feature
@@ -126,6 +126,12 @@ same PR as any change to the behavior it describes.
     `gh pr edit <n> --base dev`. **Security-update PRs always target `main` regardless.**
     CI's `pull_request` trigger was `[main]` only, so a PR into `dev` ran no checks at
     all — it is now `[main, dev]`, because green CI is the gate for the batch (step 3).
+  - **Actions are pinned to commit hashes (2026-12-23):** every `uses:` in
+    `.github/workflows/` names a full hash with its version in a comment, because whoever
+    controls a tag can move it. `tests/Config/WorkflowPinsTest` fails on a tag. Dependabot
+    updates the hash and the comment together, in one grouped PR. Both ecosystems also have
+    a 7-day `cooldown`: a release is proposed once it's a week old, and security updates
+    don't wait.
   - **Moved to this repo (2026-10-20):** while `nouriloop-app` was a mirror of the private
     `nouriloop` repo (2026-10-11 → the 2026-10-19 Linode cutover), `dependabot.yml` was
     `export-ignore`d, its vulnerability alerts were off and `security-audit.yml` was disabled
