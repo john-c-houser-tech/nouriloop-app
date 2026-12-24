@@ -130,8 +130,10 @@ same PR as any change to the behavior it describes.
     `.github/workflows/` names a full hash with its version in a comment, because whoever
     controls a tag can move it. `tests/Config/WorkflowPinsTest` fails on a tag. Dependabot
     updates the hash and the comment together, in one grouped PR. Both ecosystems also have
-    a 7-day `cooldown`: a release is proposed once it's a week old, and security updates
-    don't wait.
+    a 7-day `cooldown`: a release is proposed once it's a week old. Composer security
+    updates don't wait. ⚠️ GitHub raises **no security alert for an action pinned to a
+    hash**, so a fix for one arrives as an ordinary weekly update, after the cooldown: if
+    an action we use is reported compromised or vulnerable, change its pin by hand.
   - **Moved to this repo (2026-10-20):** while `nouriloop-app` was a mirror of the private
     `nouriloop` repo (2026-10-11 → the 2026-10-19 Linode cutover), `dependabot.yml` was
     `export-ignore`d, its vulnerability alerts were off and `security-audit.yml` was disabled
