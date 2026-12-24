@@ -22,6 +22,7 @@ use App\Service\LocaleFormatter;
 use App\Service\SubscriptionService;
 use App\Service\SymptomTypeManager;
 use App\Service\TimezoneChanger;
+use App\Support\InternalPath;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -163,10 +164,12 @@ class SettingsController extends AbstractController
         // an internal path.
         $referer = (string) $request->headers->get('referer', '');
         $parts = parse_url($referer);
-        if (($parts['host'] ?? null) === $request->getHost() && ($parts['path'] ?? '') !== '') {
+        if (($parts['host'] ?? null) === $request->getHost()) {
             $query = isset($parts['query']) && $parts['query'] !== '' ? '?' . $parts['query'] : '';
-
-            return $this->redirect($parts['path'] . $query);
+            $path = ($parts['path'] ?? '') . $query;
+            if (InternalPath::isSafe($path)) {
+                return $this->redirect($path);
+            }
         }
 
         return $this->redirectToRoute('app_dashboard');
