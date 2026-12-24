@@ -10,6 +10,10 @@
 #
 # Restored 2026-10-20 in nouriloop-app, now the live repo (the private nouriloop repo,
 # where this file used to live, is archived).
+#
+# cooldown (John, 2026-12-23): a release is proposed once it's 7 days old, so a bad one has
+# time to be found and withdrawn. GitHub's own default is 3. Security updates
+# don't wait, but the pinned Actions get none: see the note on them below.
 version: 2
 updates:
   - package-ecosystem: composer
@@ -21,6 +25,8 @@ updates:
       time: "06:00"
       timezone: America/Los_Angeles
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
     groups:
       composer-minor-and-patch:
         applies-to: version-updates
@@ -34,3 +40,14 @@ updates:
       day: monday
       time: "06:00"
       timezone: America/Los_Angeles
+    cooldown:
+      default-days: 7
+    # The workflows pin each action to a commit hash, with its version in a comment.
+    # Dependabot updates both, for every release, so they come as one PR. GitHub raises no
+    # security alert for an action pinned to a hash, so a fix for one arrives here like any
+    # other release, after the cooldown. If an action we use is reported compromised or
+    # vulnerable, change its pin by hand.
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ["*"]

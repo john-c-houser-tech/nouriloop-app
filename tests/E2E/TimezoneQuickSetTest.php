@@ -198,6 +198,27 @@ final class TimezoneQuickSetTest extends WebTestCase
         self::assertSame('America/New_York', $reloaded->getTimezone(), 'junk zones are ignored');
     }
 
+    /** Back to the page the banner was on, its query kept, and never off the site. */
+    public function testQuickSetGoesBackOnlyToAPageOnThisSite(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->truncateAll($em);
+        $client->loginUser($this->seedUser($em, 'back@test.local'));
+
+        $backTo = [
+            'http://localhost/trends?days=90' => '/trends?days=90',
+            'http://localhost//example.com/x' => '/',
+            'http://localhost/\\example.com/x' => '/',
+            'http://localhost' => '/',
+            'https://example.com/trends' => '/',
+        ];
+        foreach ($backTo as $referer => $expected) {
+            $client->request('POST', '/settings/timezone/quick', [], [], ['HTTP_REFERER' => $referer]);
+            self::assertSame($expected, $client->getResponse()->headers->get('Location'), $referer);
+        }
+    }
+
     public function testQuickSetRejectsABadCsrfToken(): void
     {
         $client = static::createClient();

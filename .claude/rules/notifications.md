@@ -195,7 +195,7 @@ so the in-app surface is the single home for everything NouriLoop sends — goal
   deleted, it lands on the inbox with a "no longer available" `info` flash instead of a
   raw 404 — only `goal_checkin` links point at a per-resource page that can disappear
   (`targetIsGone()` re-validates the goal; the digest categories link to stable index
-  pages), and only internal `/…` paths are followed (open-redirect guard).
+  pages), and only internal `/…` paths are followed (open-redirect guard, `App\Support\InternalPath`).
 - Covered by `tests/Service/InAppNotifierTest`, `tests/Service/Delivery/InAppGoalDeliveryTest`
   (deliverable → notify, no-data/error → no ping), and `tests/E2E/NotificationCenterTest`
   (in-process `WebTestCase`: bell badge, inbox listing, mark-read-on-view, empty state,
