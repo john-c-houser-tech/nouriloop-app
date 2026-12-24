@@ -165,6 +165,7 @@ final class AuditActionsScriptTest extends TestCase
         yield 'a quoted key' => ['- "uses": a/b@v6'];
         yield 'a space before the colon' => ['- uses : a/b@v6'];
         yield 'on the next line' => ['- uses:'];
+        yield 'a stray byte' => ["- uses: a/b@main # caf\xE9"];
         yield 'in this repository' => ['- uses: ./.github/actions/x'];
     }
 
@@ -176,6 +177,15 @@ final class AuditActionsScriptTest extends TestCase
         self::assertSame(0, $this->audit($this->pin('actions/checkout'), '# uses: a/b@v6')[0]);
         $calls = (string) file_get_contents($this->folder . '/calls');
         self::assertStringContainsString('affects=owner/named@1.0.0', $calls);
+    }
+
+    /** YAML ends a comment at a lone carriage return too. */
+    public function testAnActionAfterACarriageReturnIsRead(): void
+    {
+        [$status, $output] = $this->audit($this->pin('actions/checkout') . "\r", "# note\r- uses: a/b@v6");
+
+        self::assertSame(2, $status, $output);
+        self::assertSame(self::UNCHECKED . "no commit hash with its full version in: - uses: a/b@v6\n", $output);
     }
 
     public function testAFolderWithNoActionsIsNotAPass(): void
@@ -228,6 +238,7 @@ final class AuditActionsScriptTest extends TestCase
                 'PATH' => $this->folder . ':' . getenv('PATH'),
                 'FOLDER' => $this->folder,
                 'AUDIT_RETRY_SECONDS' => '0',
+                'LC_ALL' => 'C.UTF-8',
             ],
         );
 
