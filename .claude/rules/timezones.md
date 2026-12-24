@@ -55,7 +55,8 @@ future browser-side behavior must be inline JS.
   This is also the repair path for the pre-fix user base. Covered by
   `tests/E2E/TimezoneQuickSetTest` (in-process `WebTestCase`: registration stores
   a posted zone + derives units, blank keeps the default, banner markup rides
-  hidden, quick-set saves/ignores junk/rejects forged CSRF).
+  hidden, quick-set saves/ignores junk/rejects forged CSRF, and goes back
+  only to a page on this site).
 
 It's an **explicit, forward-looking** setting: changing
 it never rewrites past entries (see model below).

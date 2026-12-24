@@ -43,6 +43,9 @@ final class InternalPathTest extends TestCase
         yield 'a slash and a backslash' => ['/\\example.com/x'];
         yield 'a tab between slashes' => ["/\t/example.com/x"];
         yield 'a newline between slashes' => ["/\n/example.com/x"];
+        yield 'a carriage return between slashes' => ["/\r/example.com/x"];
         yield 'a newline at the end' => ["/goals\n"];
+        yield 'a null byte' => ["/goals\0"];
+        yield 'a delete character' => ["/goals\x7F"];
     }
 }
