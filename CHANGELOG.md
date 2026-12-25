@@ -10,6 +10,13 @@ listed.
 
 ## Unreleased
 
+## 3.4.1 - 2026-12-25
+
+### Security
+- Following a notification's link, or setting your timezone from the banner, sends you
+  back to a page on this site. Both now use one stricter check that the address can't
+  lead to another site. There was no known way to misuse the old checks.
+
 ## 3.4.0 - 2026-12-21
 
 ### Changed
