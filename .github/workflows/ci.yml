@@ -147,6 +147,8 @@ jobs:
   selfhost:
     name: Self-host stack builds and boots
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: compose.yaml:.github/selfhost-ci.yaml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -154,7 +156,7 @@ jobs:
         run: scripts/selfhost-init.sh localhost
 
       - name: Build and start (waits for health checks)
-        run: .github/scripts/selfhost-up.sh
+        run: docker compose up -d --build --wait --wait-timeout 300
 
       - name: Site answers over HTTPS; migrations applied; scheduler can run a job
         run: |
