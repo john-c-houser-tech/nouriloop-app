@@ -1,0 +1,10 @@
+# CI only: added to compose.yaml through COMPOSE_FILE in ci.yml's selfhost job.
+#
+# Some of GitHub's machines run a proxy of their own on 127.0.0.2:443, and with it there
+# nothing can publish port 443 on all addresses (actions/runner-images#15496). 127.0.0.1
+# is still free, and is all the job needs.
+services:
+  app:
+    ports: !override
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
