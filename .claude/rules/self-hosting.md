@@ -105,10 +105,10 @@ the public repo from the PR 11 sync on (`v3.1`).
 Builds the image and boots the full stack on the runner with `localhost` settings
 (`docker compose up --wait`), then checks the login page answers over HTTPS, migrations are up
 to date, and the scheduler can run a job. A broken Dockerfile, entrypoint or compose file
-fails the PR. The stack is started by `.github/scripts/selfhost-up.sh`: twice on 2026-12-24
-something on GitHub's machine already held port 443, so if a port is taken the script prints
-what holds it, waits up to a minute and starts the stack once more, with a warning on the run.
-Any other failure fails at once.
+fails the PR. The job adds `.github/selfhost-ci.yaml`, which publishes the ports on 127.0.0.1
+only: some of GitHub's machines run a proxy on 127.0.0.2:443, and with it there nothing can
+publish 443 on all addresses (actions/runner-images#15496). So the job doesn't test
+`compose.yaml`'s own `ports:` lines.
 
 ## Verified (2026-10-14, OrbStack on the maintainer's Mac)
 Fresh volumes → 47 migrations → HTTPS on `localhost` (Caddy's internal CA) with HTTP→HTTPS
