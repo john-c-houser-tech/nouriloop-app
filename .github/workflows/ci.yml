@@ -75,13 +75,13 @@ jobs:
       APP_SECRET: ci-test-secret
       ANTHROPIC_API_KEY: ci-test-key
       # Base name "nutrition"; the when@test doctrine block appends _test -> nutrition_test.
-      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/nutrition?serverVersion=10.11.14-MariaDB&charset=utf8mb4"
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/nutrition?serverVersion=11.8.6-MariaDB&charset=utf8mb4"
       PANTHER_APP_ENV: test
       PANTHER_NO_HEADLESS: '0'
       PANTHER_CHROME_ARGUMENTS: '--no-sandbox --disable-dev-shm-usage --disable-gpu'
     services:
       mariadb:
-        image: mariadb:10.11
+        image: mariadb:11.8
         env:
           MARIADB_ROOT_PASSWORD: root
           MARIADB_DATABASE: nutrition_test
