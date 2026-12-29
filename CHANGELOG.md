@@ -10,6 +10,8 @@ listed.
 
 ## Unreleased
 
+## 3.4.2 - 2026-12-28
+
 ### Security
 - The email address checker NouriLoop's mailer uses (`egulias/email-validator`) updated to
   4.0.7 for the two advisories it published on 2026-12-28. One let an address carry a
