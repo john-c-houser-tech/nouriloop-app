@@ -10,6 +10,13 @@ listed.
 
 ## Unreleased
 
+### Security
+- The email address checker NouriLoop's mailer uses (`egulias/email-validator`) updated to
+  4.0.7 for the two advisories it published on 2026-12-28. One let an address carry a
+  line break that some mail libraries would pass on as extra commands, and one let a very
+  long address keep the server busy. NouriLoop's forms refuse both kinds of address
+  before that package sees them, so neither reached the app.
+
 ## 3.4.1 - 2026-12-25
 
 ### Security
