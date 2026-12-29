@@ -90,7 +90,7 @@ same PR as any change to the behavior it describes.
   Don't `brew install chromedriver` (it drifts from the Chrome version).
 - **CI** (`.github/workflows/ci.yml`, on pushes to `main` and PRs into `main` or `dev`): a
   **`unit`** job (the Symfony line check, cs-check, `lint:container`, unit phpunit) + an
-  **`e2e`** job (MariaDB 10.11 service, Chrome + bdi driver, migrate the test DB, run the
+  **`e2e`** job (MariaDB 11.8 service, Chrome + bdi driver, migrate the test DB, run the
   Panther suite), plus the self-host stack build. **Rulesets:** "Protect main" requires a PR
   and the checks "Unit tests + lint", "Browser E2E (Panther)" and "Self-host stack builds and
   boots"; "Protect dev" requires a PR and "Unit tests + lint" (added 2026-11-09, so a PR that
